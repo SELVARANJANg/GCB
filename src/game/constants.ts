@@ -33,6 +33,14 @@ export const STRIKERS: readonly [string, number, string, string][] = [
   ['Sunburst', 5000, '#fff3cf', '#e07b00'],
   ['Midnight', 12000, '#1b2140', '#53e0ff'],
   ['Royal Gold', 25000, '#e9c25a', '#6b4300'],
+  ['Striker Master', 1500, '#2a0d0a', '#ff5e1a'],
+  ['Neon Crown', 3000, '#120d26', '#d946ef'],
+  ['Never Miss', 4500, '#1f2329', '#ef4444'],
+  ['Dragon Flame', 6500, '#220b0e', '#f59e0b'],
+  ['Carrom Queen', 8500, '#5a0e22', '#ffcf5c'],
+  ['Skull Striker', 11000, '#16161a', '#ff3b30'],
+  ['Race Mode', 14000, '#f5f5f7', '#dc2626'],
+  ['Gamura Legend', 20000, '#0f274c', '#facc15'],
 ];
 
 export const PUCKS: readonly [string, number, string, string][] = [
@@ -40,6 +48,12 @@ export const PUCKS: readonly [string, number, string, string][] = [
   ['Pearl and navy', 1500, '#eef2ff', '#1d3b8c'],
   ['Lime and plum', 4000, '#d6ee74', '#5a1d6c'],
   ['Gold and ruby', 10000, '#f6cc55', '#8d1532'],
+  ['Frost and ember', 2500, '#dbeafe', '#7c2d12'],
+  ['Cyber neon', 4500, '#22d3ee', '#2e1065'],
+  ['Jade and onyx', 6000, '#6ee7b7', '#111827'],
+  ['Marble and rose', 8500, '#faf3e6', '#831843'],
+  ['Copper and slate', 12000, '#d97742', '#1e293b'],
+  ['Champion gold', 18000, '#f7d354', '#18181b'],
 ];
 
 export const BOARDS: readonly [string, number, string, string, string][] = [
@@ -47,6 +61,10 @@ export const BOARDS: readonly [string, number, string, string, string][] = [
   ['Black champion', 3000, '#2b2826', '#0e0d0c', '#f1dcb0'],
   ['Rosewood', 7000, '#7d1f22', '#47090d', '#e6b77c'],
   ['Royal blue', 15000, '#1d3f77', '#0b1c3d', '#f3e2bd'],
+  ['Emerald club', 5000, '#145c43', '#0a3325', '#eddab2'],
+  ['Walnut royal', 9000, '#5a3821', '#2c180c', '#e8be80'],
+  ['Cyber midnight', 14000, '#271e52', '#110c2b', '#d9dde8'],
+  ['Marble prestige', 22000, '#c69a3f', '#6e4f16', '#f4eee3'],
 ];
 
 export type GameMode = 'pool' | 'carrom' | 'freestyle';
@@ -182,6 +200,18 @@ export const STICKERS: readonly [string, string][] = [
   ['THANKS', 'love'],
   ['SORRY', 'sad'],
   ['ALL THE BEST', 'wink'],
+  ['KING', 'crown'],
+  ['BOSS', 'cool'],
+  ['LEGEND', 'star'],
+  ['ON FIRE', 'flame'],
+  ['NO MISS', 'target'],
+  ['CHAMPION', 'trophy'],
+  ['GAME ON', 'power'],
+  ['REBOUND', 'bolt'],
+  ['NO LIMITS', 'star'],
+  ['PLAY HARD', 'flame'],
+  ['DREAM BIG', 'crown'],
+  ['SPEED!', 'bolt'],
 ];
 
 export const TABS: readonly [TabId, string][] = [
@@ -279,6 +309,8 @@ export interface Settings {
   tour: boolean;
   sens: SensMode;
   graphics: GraphicsMode;
+  bounce: boolean;
+  slowReplay: boolean;
 }
 
 export interface SaveData {
@@ -355,6 +387,8 @@ export const DEF: SaveData = {
     tour: false,
     sens: 'mid',
     graphics: 'high',
+    bounce: true,
+    slowReplay: false,
   },
 };
 

@@ -97,6 +97,30 @@ export function stickerSVG(i: number): string {
         )
         .join('') + grin;
   }
+  if (f === 'flame') {
+    face =
+      '<path d="M60 22c14 14 22 24 22 38a22 22 0 0 1-44 0c0-10 6-18 11-23 0 8 4 11 4 11s2-14 7-26z" fill="#ff3b30" stroke="#7a1208" stroke-width="2.5"/><path d="M60 39c8 9 11 15 11 22a11 11 0 0 1-22 0c0-8 5-14 11-22z" fill="#ffd43b"/>';
+  }
+  if (f === 'target') {
+    face =
+      '<circle cx="60" cy="56" r="26" fill="none" stroke="#1f2329" stroke-width="5"/><circle cx="60" cy="56" r="15" fill="none" stroke="#e0342b" stroke-width="5"/><circle cx="60" cy="56" r="6" fill="#e0342b"/><path d="M60 22v14M60 76v14M26 56h14M80 56h14" stroke="#1f2329" stroke-width="4.5" stroke-linecap="round"/>';
+  }
+  if (f === 'trophy') {
+    face =
+      '<path d="M40 31h40v18c0 12-9 20-20 20s-20-8-20-20z" fill="#ffcb1f" stroke="#7a4c00" stroke-width="2.8"/><path d="M40 37h-9c0 11 5 17 11 17M80 37h9c0 11-5 17-11 17" fill="none" stroke="#7a4c00" stroke-width="3.5" stroke-linecap="round"/><rect x="55" y="68" width="10" height="10" fill="#d99200"/><rect x="44" y="76" width="32" height="7" rx="3" fill="#8a5200"/>';
+  }
+  if (f === 'power') {
+    face =
+      '<circle cx="60" cy="56" r="28" fill="#18181b" stroke="#fff" stroke-width="3"/><path d="M60 36v20" stroke="#ff453a" stroke-width="6" stroke-linecap="round"/><path d="M46 43a19 19 0 1 0 28 0" fill="none" stroke="#ff453a" stroke-width="6" stroke-linecap="round"/>';
+  }
+  if (f === 'star') {
+    face =
+      '<path d="M60 24l9.5 19.3 21.3 3.1-15.4 15 3.6 21.2L60 72.6 41 82.6l3.6-21.2-15.4-15 21.3-3.1z" fill="#ffe066" stroke="#8a5200" stroke-width="2.8" stroke-linejoin="round"/>';
+  }
+  if (f === 'bolt') {
+    face =
+      '<path d="M66 22L38 60h18l-6 26 32-40H62z" fill="#38bdf8" stroke="#0b3b75" stroke-width="2.8" stroke-linejoin="round"/>';
+  }
   return `<svg viewBox="-4 -6 128 132" role="img" aria-label="${w}"><defs><radialGradient id="${u}f" cx=".38" cy=".3" r=".8"><stop stop-color="#fff6b0"/><stop offset=".5" stop-color="#ffd52e"/><stop offset="1" stop-color="#e58e00"/></radialGradient><linearGradient id="${u}r" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${C[0]}"/><stop offset="1" stop-color="${C[1]}"/></linearGradient></defs>
 <ellipse cx="62" cy="118" rx="44" ry="6" fill="#000" opacity=".18"/><circle cx="60" cy="56" r="55" fill="#fff" stroke="#0002"/>
 ${[

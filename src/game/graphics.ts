@@ -19,7 +19,7 @@ export function disk(
   y: number,
   r: number,
   fill: string | CanvasGradient | null,
-  stroke?: string,
+  stroke?: string | CanvasGradient,
   lw?: number
 ): void {
   c.beginPath();
@@ -171,10 +171,10 @@ export function paintBoard(
 ): void {
   const [, , f1, f2, ply] = BOARDS[th] || BOARDS[0];
   const k = px / W;
-  const darkBoard = th === 1;
-  const ink = darkBoard ? '#26211c' : '#231b16';
-  const accentRed = th === 2 ? '#b31b24' : '#c42b23';
-  const accentGreen = th === 3 ? '#1e6b52' : '#1b7344';
+  const darkBoard = th === 1 || th === 6;
+  const ink = th === 6 ? '#1f2338' : darkBoard ? '#26211c' : '#231b16';
+  const accentRed = th === 2 || th === 5 ? '#b31b24' : th === 6 ? '#e11d48' : th === 7 ? '#b91c1c' : '#c42b23';
+  const accentGreen = th === 3 || th === 6 ? '#2563eb' : th === 4 ? '#15803d' : th === 7 ? '#0f766e' : '#1b7344';
 
   c.setTransform(k, 0, 0, k, F * k, F * k);
 
@@ -671,27 +671,182 @@ export function sprite(t: DiscType, strikerIdx: number, puckIdx: number): HTMLCa
     x.fill();
   }
 
-  // Custom ornate artwork per Striker skin
+  // Custom ornate artwork per Striker skin (0–13)
   if (t === 's') {
     const accent = sk[3];
-    const petals = strikerIdx === 5 ? 16 : strikerIdx === 3 ? 10 : 12;
-    for (let i = 0; i < petals; i++) {
-      const a = (i * Math.PI * 2) / petals;
+    if (strikerIdx === 6) {
+      // Striker Master: blazing crimson-to-gold flame starburst
+      for (let i = 0; i < 16; i++) {
+        const a = (i * Math.PI * 2) / 16;
+        const len = i % 2 ? r * 0.62 : r * 0.8;
+        x.beginPath();
+        x.moveTo(Math.cos(a - 0.16) * r * 0.34, fy + Math.sin(a - 0.16) * r * 0.34);
+        x.lineTo(Math.cos(a + 0.08) * len, fy + Math.sin(a + 0.08) * len);
+        x.lineTo(Math.cos(a + 0.18) * r * 0.34, fy + Math.sin(a + 0.18) * r * 0.34);
+        x.closePath();
+        x.fillStyle = i % 2 ? '#ffbe0b' : '#ff3d00';
+        x.fill();
+      }
+      disk(x, 0, fy, r * 0.8, null, '#ff922b', 2);
+      disk(x, 0, fy, r * 0.36, lin(x, -r * 0.3, fy - r * 0.3, r * 0.3, fy + r * 0.3, '#ffe066', '#e03131'));
+      disk(x, 0, fy, r * 0.18, '#fff3bf');
+    } else if (strikerIdx === 7) {
+      // Neon Crown: electric cyan-magenta gradient crown ring
+      const neon = lin(x, -r * 0.8, fy - r * 0.8, r * 0.8, fy + r * 0.8, '#22d3ee', '#a855f7', '#ec4899');
+      disk(x, 0, fy, r * 0.8, null, neon, 2.4);
+      disk(x, 0, fy, r * 0.62, null, '#38bdf866', 1.2);
       x.beginPath();
-      x.moveTo(Math.cos(a - 0.15) * r * 0.37, fy + Math.sin(a - 0.15) * r * 0.37);
-      x.lineTo(Math.cos(a) * r * 0.63, fy + Math.sin(a) * r * 0.63);
-      x.lineTo(Math.cos(a + 0.15) * r * 0.37, fy + Math.sin(a + 0.15) * r * 0.37);
+      x.moveTo(-r * 0.38, fy + r * 0.24);
+      x.lineTo(-r * 0.42, fy - r * 0.16);
+      x.lineTo(-r * 0.18, fy + r * 0.02);
+      x.lineTo(0, fy - r * 0.3);
+      x.lineTo(r * 0.18, fy + r * 0.02);
+      x.lineTo(r * 0.42, fy - r * 0.16);
+      x.lineTo(r * 0.38, fy + r * 0.24);
       x.closePath();
-      x.fillStyle = accent;
+      x.fillStyle = neon;
       x.fill();
+      x.strokeStyle = '#ffffffaa';
+      x.lineWidth = 0.8;
+      x.stroke();
+    } else if (strikerIdx === 8) {
+      // Never Miss: tactical red laser crosshair reticle
+      disk(x, 0, fy, r * 0.8, null, '#6b7280', 1.6);
+      disk(x, 0, fy, r * 0.56, null, '#ef4444', 1.8);
+      disk(x, 0, fy, r * 0.3, null, '#ffffffcc', 1.2);
+      x.strokeStyle = '#ef4444';
+      x.lineWidth = 1.8;
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2;
+        x.beginPath();
+        x.moveTo(Math.cos(a) * r * 0.22, fy + Math.sin(a) * r * 0.22);
+        x.lineTo(Math.cos(a) * r * 0.78, fy + Math.sin(a) * r * 0.78);
+        x.stroke();
+      }
+      disk(x, 0, fy, r * 0.1, '#ff595e');
+    } else if (strikerIdx === 9) {
+      // Dragon Flame: ornate crimson/gold dragon crest rays
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        x.beginPath();
+        x.moveTo(Math.cos(a - 0.28) * r * 0.35, fy + Math.sin(a - 0.28) * r * 0.35);
+        x.quadraticCurveTo(
+          Math.cos(a + 0.15) * r * 0.72,
+          fy + Math.sin(a + 0.15) * r * 0.72,
+          Math.cos(a) * r * 0.78,
+          fy + Math.sin(a) * r * 0.78
+        );
+        x.lineTo(Math.cos(a + 0.16) * r * 0.35, fy + Math.sin(a + 0.16) * r * 0.35);
+        x.closePath();
+        x.fillStyle = i % 2 ? '#e11d48' : '#f59e0b';
+        x.fill();
+      }
+      disk(x, 0, fy, r * 0.8, null, '#fbbf24', 2);
+      disk(x, 0, fy, r * 0.32, '#7f1d1d', '#fbbf24', 1.5);
+      x.fillStyle = '#fde68a';
+      x.beginPath();
+      x.moveTo(0, fy - r * 0.24);
+      x.lineTo(r * 0.18, fy + r * 0.14);
+      x.lineTo(0, fy + r * 0.05);
+      x.lineTo(-r * 0.18, fy + r * 0.14);
+      x.closePath();
+      x.fill();
+    } else if (strikerIdx === 10) {
+      // Carrom Queen: winged ruby crown medallion
+      for (const side of [-1, 1]) {
+        for (let k = 0; k < 3; k++) {
+          x.beginPath();
+          x.moveTo(side * r * 0.22, fy + r * (0.12 - k * 0.1));
+          x.lineTo(side * r * (0.76 - k * 0.08), fy - r * (0.18 - k * 0.14));
+          x.lineTo(side * r * 0.56, fy + r * (0.18 - k * 0.08));
+          x.closePath();
+          x.fillStyle = k === 0 ? '#ffd43b' : '#f59f00';
+          x.fill();
+        }
+      }
+      disk(x, 0, fy, r * 0.8, null, '#ffcf5c', 2);
+      disk(x, 0, fy, r * 0.36, '#e11d48', '#ffcf5c', 1.8);
+      disk(x, 0, fy, r * 0.14, '#ffe5ec');
+    } else if (strikerIdx === 11) {
+      // Skull Striker: blazing obsidian-and-ember ring with twin eye mark
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI) / 6;
+        x.beginPath();
+        x.moveTo(Math.cos(a - 0.18) * r * 0.44, fy + Math.sin(a - 0.18) * r * 0.44);
+        x.lineTo(Math.cos(a) * r * 0.78, fy + Math.sin(a) * r * 0.78);
+        x.lineTo(Math.cos(a + 0.18) * r * 0.44, fy + Math.sin(a + 0.18) * r * 0.44);
+        x.closePath();
+        x.fillStyle = i % 2 ? '#ff6b35' : '#e03131';
+        x.fill();
+      }
+      disk(x, 0, fy, r * 0.44, '#f1f5f9', '#111827', 1.2);
+      disk(x, -r * 0.14, fy - r * 0.05, r * 0.1, '#ef4444');
+      disk(x, r * 0.14, fy - r * 0.05, r * 0.1, '#ef4444');
+      x.fillStyle = '#111827';
+      x.beginPath();
+      x.moveTo(0, fy + r * 0.06);
+      x.lineTo(r * 0.06, fy + r * 0.16);
+      x.lineTo(-r * 0.06, fy + r * 0.16);
+      x.closePath();
+      x.fill();
+    } else if (strikerIdx === 12) {
+      // Race Mode: checkered motorsport ring
+      for (let i = 0; i < 16; i++) {
+        const a0 = (i * Math.PI) / 8;
+        const a1 = a0 + Math.PI / 8;
+        x.beginPath();
+        x.arc(0, fy, r * 0.78, a0, a1);
+        x.arc(0, fy, r * 0.56, a1, a0, true);
+        x.closePath();
+        x.fillStyle = i % 2 ? '#111827' : '#ffffff';
+        x.fill();
+      }
+      disk(x, 0, fy, r * 0.81, null, '#dc2626', 2);
+      disk(x, 0, fy, r * 0.48, '#dc2626', '#111827', 1.4);
+      x.fillStyle = '#ffffff';
+      x.font = `900 ${r * 0.42}px system-ui,-apple-system,sans-serif`;
+      x.textAlign = 'center';
+      x.textBaseline = 'middle';
+      x.fillText('G', 0, fy + 0.5);
+    } else if (strikerIdx === 13) {
+      // Gamura Legend: royal sapphire & gold crest
+      for (let i = 0; i < 16; i++) {
+        const a = (i * Math.PI) / 8;
+        x.beginPath();
+        x.moveTo(Math.cos(a - 0.12) * r * 0.4, fy + Math.sin(a - 0.12) * r * 0.4);
+        x.lineTo(Math.cos(a) * r * (i % 2 ? 0.62 : 0.76), fy + Math.sin(a) * r * (i % 2 ? 0.62 : 0.76));
+        x.lineTo(Math.cos(a + 0.12) * r * 0.4, fy + Math.sin(a + 0.12) * r * 0.4);
+        x.closePath();
+        x.fillStyle = i % 2 ? '#60a5fa' : '#facc15';
+        x.fill();
+      }
+      disk(x, 0, fy, r * 0.81, null, '#facc15', 2.2);
+      disk(x, 0, fy, r * 0.4, '#1e3a8a', '#facc15', 1.8);
+      x.fillStyle = '#fde047';
+      x.font = `900 ${r * 0.42}px system-ui,-apple-system,sans-serif`;
+      x.textAlign = 'center';
+      x.textBaseline = 'middle';
+      x.fillText('★', 0, fy + 1);
+    } else {
+      const petals = strikerIdx === 5 ? 16 : strikerIdx === 3 ? 10 : 12;
+      for (let i = 0; i < petals; i++) {
+        const a = (i * Math.PI * 2) / petals;
+        x.beginPath();
+        x.moveTo(Math.cos(a - 0.15) * r * 0.37, fy + Math.sin(a - 0.15) * r * 0.37);
+        x.lineTo(Math.cos(a) * r * 0.63, fy + Math.sin(a) * r * 0.63);
+        x.lineTo(Math.cos(a + 0.15) * r * 0.37, fy + Math.sin(a + 0.15) * r * 0.37);
+        x.closePath();
+        x.fillStyle = accent;
+        x.fill();
+      }
+      disk(x, 0, fy, r * 0.81, null, accent, 1.9);
+      disk(x, 0, fy, r * 0.38, null, accent, 1.1);
+      x.fillStyle = accent;
+      x.font = `900 ${r * 0.45}px system-ui,-apple-system,sans-serif`;
+      x.textAlign = 'center';
+      x.textBaseline = 'middle';
+      x.fillText('G', 0, fy + 0.5);
     }
-    disk(x, 0, fy, r * 0.81, null, accent, 1.9);
-    disk(x, 0, fy, r * 0.38, null, accent, 1.1);
-    x.fillStyle = accent;
-    x.font = `900 ${r * 0.45}px system-ui,-apple-system,sans-serif`;
-    x.textAlign = 'center';
-    x.textBaseline = 'middle';
-    x.fillText('G', 0, fy + 0.5);
   }
 
   // Soft overhead studio gloss & edge drop-off

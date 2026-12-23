@@ -1529,6 +1529,7 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
         const len = G.long ? 900 : G.kind === 'gold' ? 150 : 220 + save.up.aim * 60;
         if (save.set.guide || prec) {
           let t = len;
+          let hitDisc: Disc | null = null;
           for (const d of G.ds) {
             if (d.out) continue;
             const vx = d.x - s.x;
@@ -1536,24 +1537,112 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
             const along = vx * a.dx + vy * a.dy;
             const off = vx * vx + vy * vy - along * along;
             const min = (SR + R) ** 2;
-            if (along > 0 && off < min) t = Math.min(t, along - Math.sqrt(min - off));
+            if (along > 0 && off < min) {
+              const cand = along - Math.sqrt(min - off);
+              if (cand > 0 && cand < t) {
+                t = cand;
+                hitDisc = d;
+              }
+            }
           }
+          // Distance to inner rail boundary for cushion bank-shot preview
+          let wallT = Infinity;
+          let wallNx = 0;
+          let wallNy = 0;
+          if (a.dx > 0.001) {
+            const tx = (1000 - SR - s.x) / a.dx;
+            if (tx > 0 && tx < wallT) {
+              wallT = tx;
+              wallNx = -1;
+              wallNy = 0;
+            }
+          } else if (a.dx < -0.001) {
+            const tx = (SR - s.x) / a.dx;
+            if (tx > 0 && tx < wallT) {
+              wallT = tx;
+              wallNx = 1;
+              wallNy = 0;
+            }
+          }
+          if (a.dy > 0.001) {
+            const ty = (1000 - SR - s.y) / a.dy;
+            if (ty > 0 && ty < wallT) {
+              wallT = ty;
+              wallNx = 0;
+              wallNy = -1;
+            }
+          } else if (a.dy < -0.001) {
+            const ty = (SR - s.y) / a.dy;
+            if (ty > 0 && ty < wallT) {
+              wallT = ty;
+              wallNx = 0;
+              wallNy = 1;
+            }
+          }
+          const hitWall = !hitDisc && wallT < t;
+          const endT = hitWall ? wallT : t;
+          const hx = s.x + a.dx * endT;
+          const hy = s.y + a.dy * endT;
+
           cx.strokeStyle = '#fff';
           cx.lineWidth = 7;
           cx.lineCap = 'round';
           cx.setLineDash([1, 17]);
           cx.beginPath();
           cx.moveTo(s.x, s.y);
-          cx.lineTo(s.x + a.dx * t, s.y + a.dy * t);
+          cx.lineTo(hx, hy);
           cx.stroke();
           cx.setLineDash([]);
-          if (t < len) disk(cx, s.x + a.dx * t, s.y + a.dy * t, SR, null, '#ffffffcc', 3);
+
+          if (hitDisc && endT < len) {
+            disk(cx, hx, hy, SR, '#ffffff18', '#ffffffdc', 3);
+            if (save.set.bounce !== false) {
+              const tx = hitDisc.x - hx;
+              const ty = hitDisc.y - hy;
+              const tq = Math.hypot(tx, ty) || 1;
+              const nx = tx / tq;
+              const ny = ty / tq;
+              const predLen = Math.min(280, Math.max(95, (len - endT) * 0.95));
+              cx.strokeStyle = '#ffd43bcc';
+              cx.lineWidth = 5;
+              cx.setLineDash([12, 12]);
+              cx.beginPath();
+              cx.moveTo(hitDisc.x + nx * (R + 2), hitDisc.y + ny * (R + 2));
+              cx.lineTo(hitDisc.x + nx * (R + predLen), hitDisc.y + ny * (R + predLen));
+              cx.stroke();
+              cx.setLineDash([]);
+              disk(cx, hitDisc.x, hitDisc.y, R + 3, null, '#ffd43bcc', 2.5);
+            }
+          } else if (hitWall && save.set.bounce !== false) {
+            const dot = a.dx * wallNx + a.dy * wallNy;
+            const rx = a.dx - 2 * dot * wallNx;
+            const ry = a.dy - 2 * dot * wallNy;
+            const bLen = Math.max(90, len - endT);
+            cx.strokeStyle = '#74c0fccc';
+            cx.lineWidth = 5;
+            cx.setLineDash([10, 12]);
+            cx.beginPath();
+            cx.moveTo(hx, hy);
+            cx.lineTo(hx + rx * bLen, hy + ry * bLen);
+            cx.stroke();
+            cx.setLineDash([]);
+            disk(cx, hx, hy, 8, '#74c0fc');
+          }
         }
         const al = 55 + a.p * 170;
         const ex = s.x + a.dx * al;
         const ey = s.y + a.dy * al;
         const an = Math.atan2(a.dy, a.dx);
         disk(cx, s.x, s.y, al, '#00000012', '#00000040', 2);
+        // Subtle 25/50/75/100% power reference ticks
+        for (const tick of [0.25, 0.5, 0.75, 1]) {
+          const tr = 55 + tick * 170;
+          if (Math.abs(a.p - tick) < 0.03) {
+            disk(cx, s.x, s.y, tr, null, '#ffd43b70', 2);
+          } else if (tick < a.p) {
+            disk(cx, s.x, s.y, tr, null, '#ffffff28', 1.4);
+          }
+        }
         cx.strokeStyle = cx.fillStyle = lin(cx, s.x, s.y, ex + 0.1, ey + 0.1, '#ffd21e', '#e5303a');
         cx.lineWidth = 12;
         cx.beginPath();
@@ -1613,7 +1702,8 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
       last = now;
       if (!G || $('game').hidden) return;
       if ($('veil').hidden || net) {
-        acc += dt;
+        const speedMul = G.replay && save.set.slowReplay ? 0.55 : 1;
+        acc += dt * speedMul;
         while (acc >= 16.667) {
           acc -= 16.667;
           fx = fx.filter((f) => (f.life -= 0.026) > 0);
@@ -2117,8 +2207,19 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
               : k === 'b'
                 ? [BOARDS, save.ownB, save.board]
                 : null;
+        const ownedCount = tuple ? (tuple[1] as number[]).length : 0;
+        const totalCount = tuple ? (tuple[0] as readonly unknown[]).length : 0;
+        const canShuffle =
+          save.own.length > 1 || save.ownP.length > 1 || save.ownB.length > 1;
         return (
           head(T('gear')) +
+          `<div class="row sp gear-meta"><small>${
+            tuple ? `${ownedCount} of ${totalCount} unlocked` : 'Boost striker physics'
+          }</small>${
+            canShuffle
+              ? '<button class="rand-btn" data-a="rand-gear">Shuffle owned</button>'
+              : ''
+          }</div>` +
           seg('gear', k, [
             ['s', 'Strikers'],
             ['p', 'Coins'],
@@ -2215,6 +2316,9 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
           save.set.volume
         }" aria-label="Volume"></div>${sw('vibe', 'Vibration')}</div>
 <h2>Gameplay</h2><div class="list">${sw('guide', 'Aim guide')}${sw(
+          'bounce',
+          'Rebound & target aim line'
+        )}${sw('slowReplay', 'Slow-motion replay')}${sw(
           'tap',
           'Tap the line to place striker'
         )}${sw('trail', 'Striker trail')}${sw('fx', 'Pocket effects')}${sw(
@@ -2331,9 +2435,9 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
 
     function stickers() {
       sheet(
-        `<h2>GAMURA stickers</h2><div class="stk">${STICKERS.map(
-          (_, i) =>
-            `<button data-a="send" data-v="${i}" aria-label="${STICKERS[i][0]}">${stickerSVG(i)}</button>`
+        `<h2>GAMURA stickers · ${STICKERS.length}</h2><div class="stk">${STICKERS.map(
+          ([label], i) =>
+            `<button data-a="send" data-v="${i}" aria-label="${label}">${stickerSVG(i)}</button>`
         ).join('')}</div>${doneBtn}`
       );
     }
@@ -3485,6 +3589,16 @@ ${
         const i = Number(a[5]);
         save.claimed.push(i);
         return reward(MISSIONS[i][2], 'Mission complete');
+      } else if (a === 'rand-gear') {
+        const pick = (arr: number[], cur: number) => {
+          const pool = arr.length > 1 ? arr.filter((x) => x !== cur) : arr;
+          return pool[Math.floor(Math.random() * pool.length)] ?? cur;
+        };
+        save.striker = pick(save.own, save.striker);
+        save.puck = pick(save.ownP, save.puck);
+        save.board = pick(save.ownB, save.board);
+        boardKey = '';
+        toast('New loadout equipped');
       } else if (a === 'item') {
         const i = Number(v);
         const [list, own, key] =
