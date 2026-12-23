@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Printer, ChevronRight } from 'lucide-react';
-import { logoSVG } from '../game/assets.ts';
+import { OFFICIAL_LOGO_ICON } from '../game/assets.ts';
 
 interface TermsPageProps {
   onBack: () => void;
@@ -146,7 +146,6 @@ const LEGAL_SECTIONS: LegalSection[] = [
 
 export default function TermsPage({ onBack }: TermsPageProps) {
   const [activeId, setActiveId] = useState<string>(LEGAL_SECTIONS[0].id);
-  const [logoHtml] = useState<string>(() => logoSVG());
 
   useEffect(() => {
     const prevTitle = document.title;
@@ -206,9 +205,11 @@ export default function TermsPage({ onBack }: TermsPageProps) {
             }}
             className="inline-flex items-center gap-2 whitespace-nowrap text-[14px] font-semibold tracking-[-0.01em] text-[#1d1d1f] dark:text-[#f5f5f7]"
           >
-            <span
-              className="inline-block h-5 w-5 shrink-0"
-              dangerouslySetInnerHTML={{ __html: logoHtml }}
+            <img
+              src={OFFICIAL_LOGO_ICON}
+              alt="GAMURA Carom Board"
+              className="h-6 w-6 shrink-0 object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.2)]"
+              draggable={false}
             />
             <span>GAMURA Legal</span>
           </a>

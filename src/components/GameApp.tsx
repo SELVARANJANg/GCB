@@ -1977,8 +1977,10 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
     };
 
     /* ---------- Menus ---------- */
-    const head = (t: string) =>
-      `<div class="row sp"><h1 class="grow">${t}</h1><span class="pill">${fmt(save.coins)} coins</span></div>`;
+    const head = (t: string, brand = false) =>
+      `<div class="row sp"><div class="row grow" style="gap:10px;min-width:0">${
+        brand ? `<img src="/assets/gcb-logo-icon.png" alt="" class="brand-mark" draggable="false" />` : ''
+      }<h1 class="grow">${t}</h1></div><span class="pill">${fmt(save.coins)} coins</span></div>`;
     const seg = (a: string, cur: string, opts: [string, string][]) =>
       `<div class="seg">${opts
         .map(([v, l]) => `<button class="${v === cur ? 'on' : ''}" data-a="${a}" data-v="${v}">${l}</button>`)
@@ -2010,7 +2012,7 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
 
     const PAGES: Record<TabId, () => string> = {
       play: () =>
-        head(T('play')) +
+        head(T('play'), true) +
         `<div class="cols"><div class="col">` +
         `<button class="card row acc" data-a="${
           save.acc ? 'acc-view' : 'acc-open'
@@ -2249,7 +2251,7 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
         )}</a><button data-a="wipe" style="color:var(--bad)"><span class="grow">${
           ui.confirm ? 'Tap again to erase all progress' : 'Reset progress'
         }</span></button></div>
-<small style="text-align:center">GAMURA Carom Board (GCB) · Created by Selvaranjan Ganthi</small>`,
+<div class="brand-foot"><img src="/assets/gcb-logo-icon.png" alt="GAMURA Carom Board" class="brand-foot-icon" draggable="false" /><small>GAMURA Carom Board (GCB) · Created by Selvaranjan Ganthi</small></div>`,
     };
 
     function draw(keepScroll = false) {
@@ -2456,8 +2458,8 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
         n: a ? a.name : known && save.name !== 'Guest' ? save.name : '',
         e: a ? a.email : '',
       };
-      w.innerHTML = `<div class="logo">${logoSVG()}</div>
-<h1 style="font-size:24px">GAMURA CAROM BOARD</h1>
+      w.innerHTML = `<div class="logo logo-full">${logoSVG('full')}</div>
+<h1 class="sr-only">GAMURA CAROM BOARD</h1>
 <div class="seg">${[
         ['en', 'English'],
         ['ta', 'தமிழ்'],
@@ -3635,9 +3637,6 @@ ${
     }, 250);
 
     // Initial render
-    $$('#splash .logo').forEach((e) => {
-      e.innerHTML = logoSVG();
-    });
     look();
     draw();
     const unsubAuth = subscribeToAuth((user) => {
@@ -3775,8 +3774,17 @@ ${
         </div>
         <div id="welcome" hidden />
         <div id="splash">
-          <div className="logo" />
-          <h1 style={{ fontSize: 24 }}>GAMURA CAROM BOARD</h1>
+          <div className="logo logo-full">
+            <img
+              src="/assets/gcb-logo-full.png"
+              alt="GAMURA Carom Board official logo"
+              className="gcb-official-logo full"
+              loading="eager"
+              decoding="sync"
+              draggable={false}
+            />
+          </div>
+          <h1 className="sr-only">GAMURA CAROM BOARD</h1>
           <p className="mute">Setting up the board…</p>
         </div>
       </div>

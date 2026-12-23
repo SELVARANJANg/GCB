@@ -33,30 +33,13 @@ export const ic = (n: string): string =>
 export const GMARK =
   '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.2 5.5-4.7 7.2l7.6 5.9c4.5-4.2 7.2-10.3 7.2-17.5z"/><path fill="#FBBC05" d="M10.5 28.6A14.5 14.5 0 019.7 24c0-1.6.3-3.2.8-4.6l-7.9-6.2A24 24 0 000 24c0 3.9.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
 
-let logoUid = 0;
-export function logoSVG(): string {
-  const id = 'lg' + ++logoUid;
-  const p = (d: number) =>
-    [120 + 54 * Math.cos((d * Math.PI) / 180), 120 + 54 * Math.sin((d * Math.PI) / 180)].join(' ');
-  const arc = (a: number, b: number, c: string) =>
-    `<path d="M${p(a)}A54 54 0 0 1 ${p(b)}" fill="none" stroke="url(#${id}_${c})" stroke-width="23"/>`;
-  const gr = (k: string, a: string, b: string) =>
-    `<linearGradient id="${id}_${k}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
-  return `<svg viewBox="0 0 240 240" width="100%" role="img" aria-label="GCB logo"><defs>${gr('lr', '#ff7a70', '#9d0e1b')}${gr('lb', '#6cc0ff', '#0b429a')}${gr('lg', '#84e592', '#0e6b2c')}${gr('ly', '#ffec8a', '#df8f00')}${gr('wd', '#fbe2b6', '#d29a59')}${gr('fr', '#b85d22', '#4a1d07')}</defs>
-<rect x="6" y="6" width="228" height="228" rx="50" fill="url(#${id}_fr)"/>
-<rect x="28" y="28" width="184" height="184" rx="18" fill="url(#${id}_wd)"/>
-${[[46, 46], [194, 46], [46, 194], [194, 194]]
-  .map(
-    (q) =>
-      `<circle cx="${q[0]}" cy="${q[1]}" r="14" fill="#120a05" stroke="#8b8f98" stroke-width="3"/>`
-  )
-  .join('')}
-${arc(180, 270, 'lr')}${arc(270, 322, 'lb')}${arc(90, 180, 'lb')}${arc(38, 90, 'lg')}${arc(0, 38, 'ly')}
-<path d="M122 109H185V128H122Z" fill="url(#${id}_lg)"/>
-<circle cx="98" cy="120" r="17" fill="url(#${id}_lr)" stroke="#fff" stroke-width="3"/>
-<circle cx="98" cy="120" r="7" fill="none" stroke="#ffd9d9" stroke-width="2"/>
-<rect x="66" y="183" width="108" height="34" rx="17" fill="#141416" stroke="url(#${id}_ly)" stroke-width="3"/>
-<text x="120" y="207" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-weight="900" font-size="22" letter-spacing="4" fill="url(#${id}_ly)">GCB</text></svg>`;
+export const OFFICIAL_LOGO_ICON = '/assets/gcb-logo-icon.png';
+export const OFFICIAL_LOGO_FULL = '/assets/gcb-logo-full.png';
+
+export function logoSVG(variant: 'icon' | 'full' = 'icon'): string {
+  const src = variant === 'full' ? OFFICIAL_LOGO_FULL : OFFICIAL_LOGO_ICON;
+  const alt = variant === 'full' ? 'GAMURA Carom Board official logo' : 'GAMURA Carom Board emblem';
+  return `<img src="${src}" alt="${alt}" class="gcb-official-logo ${variant === 'full' ? 'full' : 'icon'}" loading="eager" decoding="async" draggable="false" />`;
 }
 
 let stickerUid = 0;
