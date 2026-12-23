@@ -1,0 +1,6 @@
+{
+  "name": "GAMURA Carom Board",
+  "description": "GAMURA Carom Board (GCB) — Play Disc Pool, Carrom, Freestyle, Career, Practice, Tutorial, and Room Matches on every device. Created by Selvaranjan Ganthi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
