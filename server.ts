@@ -40,7 +40,7 @@ const rooms = new Map<string, RoomState>();
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function cleanStr(val: unknown, maxLen = 20): string {
-  return String(val ?? '').replace(/[<>&"'`]/g, '').trim().slice(0, maxLen);
+  return String(val ?? '').replace(/[<>&"`]/g, '').trim().slice(0, maxLen);
 }
 
 function genCode(): string {

@@ -35,6 +35,7 @@ import {
   type Disc,
   type GameMode,
   type GearTab,
+  type GraphicsMode,
   type Lang,
   type LookMode,
   type MatchKind,
@@ -43,7 +44,7 @@ import {
   type TabId,
 } from '../game/constants.ts';
 import { GMARK, ic, logoSVG, stickerSVG } from '../game/assets.ts';
-import { disk, lin, paintBoard, sprite } from '../game/graphics.ts';
+import { disk, drawEquipmentPreview, lin, paintBoard, sprite } from '../game/graphics.ts';
 import { PTS, disc, forwardDir, rack, scatter, segDist, snapX, step } from '../game/physics.ts';
 import { buzz, audio as initAudio, sfx as playSfx } from '../game/sound.ts';
 import {
@@ -82,6 +83,25 @@ interface FxItem {
   sp: number;
   t: Disc['t'];
   r: number;
+  life: number;
+}
+
+interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  life: number;
+  decay: number;
+  color: string;
+}
+
+interface Callout {
+  x: number;
+  y: number;
+  text: string;
+  color: string;
   life: number;
 }
 
@@ -220,6 +240,10 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
     let net: NetSession | null = null;
     let aim: { dx: number; dy: number; p: number } | null = null;
     let fx: FxItem[] = [];
+    let particles: Particle[] = [];
+    let callouts: Callout[] = [];
+    let shake = 0;
+    let combo = 0;
     let trail: [number, number][] = [];
     let timers: number[] = [];
     let prec = false;
@@ -234,6 +258,45 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
     let dpr = 1;
     let size = 360;
     let nudgeInterval = 0;
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    const highFx = () => save.set.graphics !== 'balanced' && !reducedMotion;
+
+    const addCallout = (x: number, y: number, text: string, color = '#fff7df') => {
+      if (reducedMotion || !save.set.fx) return;
+      callouts.push({ x, y, text, color, life: 1 });
+      if (callouts.length > 10) callouts.shift();
+    };
+
+    const spawnParticles = (
+      x: number,
+      y: number,
+      count: number,
+      speed: number,
+      color: string,
+      rad: number,
+      decay = 0.04
+    ) => {
+      if (!save.set.fx || reducedMotion) return;
+      const maxPool = highFx() ? 64 : 16;
+      const n = highFx() ? count : Math.max(2, Math.ceil(count * 0.4));
+      for (let i = 0; i < n; i++) {
+        if (particles.length >= maxPool) particles.shift();
+        const a = Math.random() * Math.PI * 2;
+        const v = speed * (0.35 + Math.random() * 0.85);
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(a) * v,
+          vy: Math.sin(a) * v,
+          r: rad * (0.65 + Math.random() * 0.7),
+          life: 1,
+          decay: decay * (0.8 + Math.random() * 0.45),
+          color,
+        });
+      }
+    };
 
     const ui: {
       tab: TabId;
@@ -394,7 +457,9 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
     function resize() {
       if ($('game').hidden) return;
       size = Math.max(120, Math.floor(Math.min(wrap.clientWidth, wrap.clientHeight)));
-      dpr = Math.min(2, window.devicePixelRatio || 1, 1600 / size);
+      const maxDpr = save.set.graphics === 'balanced' ? 1.35 : 2;
+      const maxPx = save.set.graphics === 'balanced' ? 1080 : 1600;
+      dpr = Math.min(maxDpr, window.devicePixelRatio || 1, maxPx / size);
       cv.style.width = cv.style.height = $('ctl').style.width = size + 'px';
       cv.width = cv.height = Math.round(size * dpr);
       thumb();
@@ -576,6 +641,10 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
       clearTimers();
       aim = null;
       fx = [];
+      particles = [];
+      callouts = [];
+      shake = 0;
+      combo = 0;
       trail = [];
       drag = fine = null;
       prec = false;
@@ -706,6 +775,7 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
       if (boost > 1) {
         G.frenzy[G.turn] = 0;
         say('Frenzy shot!');
+        addCallout(s.x, s.y - 45, 'FRENZY!', '#ff922b');
       }
       if (G.kind === 'practice') {
         G.hist.push({ ds: G.ds.map((d) => ({ ...d })), score: [...G.score], x: s.x });
@@ -744,10 +814,38 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
 
     function onEvent(type: 'pocket' | 'wall' | 'hit', d: Disc, a: number, b?: number) {
       if (!G) return;
-      if (type !== 'pocket') return sfx(type, a / (type === 'hit' ? 30 : 45));
+      if (type !== 'pocket') {
+        const str = clamp(a / (type === 'hit' ? 30 : 45), 0.08, 1);
+        if (type === 'hit' && a > 8) {
+          spawnParticles(d.x, d.y, Math.min(8, Math.round(a / 5)), 1.6 + str * 2.2, '#fffaf0', 4.2, 0.055);
+          if (highFx() && a > 20) shake = Math.max(shake, Math.min(9, a * 0.24));
+        } else if (type === 'wall' && a > 12) {
+          spawnParticles(d.x, d.y, 4, 1.2 + str * 1.6, '#ffeec8', 3.4, 0.06);
+          if (highFx() && a > 26) shake = Math.max(shake, 4.5);
+        }
+        return sfx(type, a / (type === 'hit' ? 30 : 45));
+      }
       d.pocket = POCKETS.findIndex((q) => q[0] === a && q[1] === b);
       d.slot = Math.random();
       fx.push({ d, x: d.x, y: d.y, px: a, py: b ?? a, sp: Math.hypot(d.vx, d.vy), t: d.t, r: d.r, life: 1 });
+      spawnParticles(a, b ?? a, 12, 3.2, d.t === 'q' ? '#ff6b6b' : d.t === 'g' ? '#ffd43b' : '#fff4cf', 4.8, 0.032);
+      if (d.t === 's') {
+        addCallout(a, b ?? a, 'FOUL', '#ff5247');
+        if (highFx()) shake = Math.max(shake, 8);
+      } else {
+        const label =
+          d.t === 'q'
+            ? 'QUEEN!'
+            : d.t === 'g'
+              ? '+1,000'
+              : G.md === 'freestyle'
+                ? `+${PTS(d.t)}`
+                : '+1';
+        const col = d.t === 'q' ? '#ff7b82' : d.t === 'g' ? '#ffd43b' : '#fff7dc';
+        const offX = a < 500 ? 75 : -75;
+        const offY = (b ?? a) < 500 ? 55 : -55;
+        addCallout(a + offX, (b ?? a) + offY, label, col);
+      }
       sfx('pocket');
       later(() => sfx('wall', 0.5), 170);
       haptics(30);
@@ -1062,6 +1160,17 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
       if ((G.shot.length && !G.foul && G.md !== 'freestyle') || again) {
         G.frenzy[p] = Math.min(100, G.frenzy[p] + 25 * G.shot.length);
       }
+      if (again && !G.foul) {
+        combo++;
+        if (combo >= 2 && G.kind !== 'room') {
+          addCallout(500, 420, `COMBO ×${combo}!`, '#ffd43b');
+        }
+      } else {
+        combo = 0;
+      }
+      if (note === 'Queen covered!') {
+        addCallout(500, 500, 'COVERED!', '#51cf66');
+      }
       if (win !== undefined) return finish(win);
       if (!again) passTurn();
       say(note || (again ? T('again') : G.turn === 0 && G.kind === 'ai' ? T('your') : names()[G.turn] + "'s turn"));
@@ -1340,18 +1449,21 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
 
     function render(alpha: number) {
       if (!G || !cv.width) return;
-      const key = cv.width + '-' + save.board;
+      const qual = save.set.graphics === 'balanced' ? 'b' : 'h';
+      const key = `${cv.width}-${save.board}-${qual}`;
       if (key !== boardKey) {
         boardKey = key;
         boardImg = document.createElement('canvas');
         boardImg.width = boardImg.height = cv.width;
-        paintBoard(boardImg.getContext('2d')!, cv.width, save.board);
+        paintBoard(boardImg.getContext('2d')!, cv.width, save.board, qual === 'h');
       }
+      const sx = shake > 0.2 ? (Math.random() - 0.5) * shake : 0;
+      const sy = shake > 0.2 ? (Math.random() - 0.5) * shake : 0;
       cx.setTransform(1, 0, 0, 1, 0, 0);
       cx.clearRect(0, 0, cv.width, cv.height);
-      cx.drawImage(boardImg!, 0, 0);
       const k = cv.width / W;
-      cx.setTransform(k, 0, 0, k, F * k, F * k);
+      cx.drawImage(boardImg!, sx * k, sy * k);
+      cx.setTransform(k, 0, 0, k, (F + sx) * k, (F + sy) * k);
       if (flip()) {
         cx.translate(1000, 1000);
         cx.rotate(Math.PI);
@@ -1464,6 +1576,36 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
         cx.restore();
       }
       for (const f of fx) falling(f);
+      if (particles.length) {
+        for (const pt of particles) {
+          cx.globalAlpha = clamp(pt.life, 0, 1) * 0.85;
+          disk(cx, pt.x, pt.y, pt.r * (0.5 + 0.5 * pt.life), pt.color);
+        }
+        cx.globalAlpha = 1;
+      }
+      if (callouts.length) {
+        cx.save();
+        cx.textAlign = 'center';
+        cx.textBaseline = 'middle';
+        cx.font = '900 42px system-ui,-apple-system,sans-serif';
+        for (const co of callouts) {
+          const rise = (1 - co.life) * 58;
+          const sc = 0.86 + Math.min(1, (1 - co.life) * 6) * 0.22;
+          cx.save();
+          cx.translate(co.x, co.y - rise * (flip() ? -1 : 1));
+          if (flip()) cx.rotate(Math.PI);
+          cx.scale(sc, sc);
+          cx.globalAlpha = clamp(co.life * 1.4, 0, 1);
+          cx.lineWidth = 8;
+          cx.lineJoin = 'round';
+          cx.strokeStyle = 'rgba(24,14,8,0.82)';
+          cx.strokeText(co.text, 0, 0);
+          cx.fillStyle = co.color;
+          cx.fillText(co.text, 0, 0);
+          cx.restore();
+        }
+        cx.restore();
+      }
     }
 
     function tick(now: number) {
@@ -1475,6 +1617,23 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
         while (acc >= 16.667) {
           acc -= 16.667;
           fx = fx.filter((f) => (f.life -= 0.026) > 0);
+          if (particles.length) {
+            for (const pt of particles) {
+              pt.x += pt.vx;
+              pt.y += pt.vy;
+              pt.vx *= 0.92;
+              pt.vy *= 0.92;
+              pt.life -= pt.decay;
+            }
+            particles = particles.filter((pt) => pt.life > 0);
+          }
+          if (callouts.length) {
+            callouts = callouts.filter((co) => (co.life -= 0.022) > 0);
+          }
+          if (shake > 0) {
+            shake *= 0.84;
+            if (shake < 0.2) shake = 0;
+          }
           if (G.replay) {
             const all = G.replay;
             for (const d of all) {
@@ -1892,12 +2051,12 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
           ['two', T('two')],
         ]) +
         (ui.opp === 'ai'
-          ? `<small>Bot level</small><div class="chips">${BOTS.map(
+          ? `<small>Bot level</small><div class="chips fade-x">${BOTS.map(
               (b, i) =>
                 `<button class="${i === Math.max(save.bot, ui.arena) ? 'on' : ''}" ${
                   i < ui.arena ? 'disabled' : ''
                 } data-a="bot" data-v="${i}">${b[0]}</button>`
-            ).join('')}</div><div class="scroll" id="arenas">${ARENAS.map(
+            ).join('')}</div><div class="scroll fade-x" id="arenas">${ARENAS.map(
               (a, i) =>
                 `<button class="arena ${i === ui.arena ? 'on' : ''}" style="background:${a[2]}" data-a="arena" data-v="${i}"><b>${a[0]}</b><span>Entry ${fmt(
                   a[1]
@@ -1906,30 +2065,45 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
           : '') +
         `<button class="cta" data-a="start">${T('start')}</button></div></div>`,
 
-      rewards: () =>
-        head(T('rewards')) +
-        `<div class="list">` +
-        act(
-          'daily',
-          'Daily reward',
-          `Day ${(save.streak % 7) + 1} of 7`,
-          save.daily === today() ? 'Claimed' : '+' + ((save.streak % 7) + 1) * 100,
-          save.daily === today()
-        ) +
-        act('spin', 'Lucky wheel', 'One free spin a day', 'Spin', save.spin === today()) +
-        act('gold', 'Lucky shot', 'Pocket the golden coin for 1,000', 'Play', save.gold === today()) +
-        act('chest', 'Victory chests', save.chests + ' waiting', 'Open', !save.chests) +
-        `</div><h2>Daily missions</h2><div class="list">` +
-        MISSIONS.map(([n, g, r], i) =>
+      rewards: () => {
+        const dayIdx = save.streak % 7;
+        const claimedToday = save.daily === today();
+        const doneCount = claimedToday ? (save.streak % 7 === 0 && save.streak > 0 ? 7 : dayIdx) : dayIdx;
+        const streakGrid = Array.from({ length: 7 }, (_, i) => {
+          const isDone = i < doneCount;
+          const isToday = !claimedToday && i === dayIdx;
+          return `<div class="day ${isDone ? 'done' : ''} ${isToday ? 'now' : ''}"><small>D${i + 1}</small><b>${
+            isDone ? '✓' : (i + 1) * 100
+          }</b></div>`;
+        }).join('');
+        return (
+          head(T('rewards')) +
+          `<div class="card"><div class="row sp"><b>7-day streak</b><small>${save.streak} day${
+            save.streak === 1 ? '' : 's'
+          }</small></div><div class="streak">${streakGrid}</div></div>` +
+          `<div class="list">` +
           act(
-            'claim' + i,
-            n,
-            `${Math.min(save.m[i], g)} of ${g} · ${r} coins, against the computer`,
-            save.claimed.includes(i) ? 'Done' : 'Claim',
-            save.claimed.includes(i) || save.m[i] < g
-          )
-        ).join('') +
-        `</div>`,
+            'daily',
+            'Daily reward',
+            `Day ${dayIdx + 1} of 7`,
+            claimedToday ? 'Claimed' : '+' + (dayIdx + 1) * 100,
+            claimedToday
+          ) +
+          act('spin', 'Lucky wheel', 'One free spin a day', 'Spin', save.spin === today()) +
+          act('gold', 'Lucky shot', 'Pocket the golden coin for 1,000', 'Play', save.gold === today()) +
+          act('chest', 'Victory chests', save.chests + ' waiting', 'Open', !save.chests) +
+          `</div><h2>Daily missions</h2><div class="list">` +
+          MISSIONS.map(([n, g, r], i) => {
+            const cur = Math.min(save.m[i], g);
+            const pct = Math.round((cur / g) * 100);
+            const done = save.claimed.includes(i);
+            return `<div><span class="grow">${n}<br><small>${cur} of ${g} · ${r} coins, against the computer</small><span class="bar m-bar"><i style="width:${pct}%"></i></span></span><button data-a="claim${i}" ${
+              done || cur < g ? 'disabled' : ''
+            }>${done ? 'Done' : 'Claim'}</button></div>`;
+          }).join('') +
+          `</div>`
+        );
+      },
 
       gear: () => {
         const k = ui.gear;
@@ -1955,13 +2129,7 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
                 .map((it, i) => {
                   const own = tuple[1] as number[];
                   const cur = tuple[2] as number;
-                  const bg =
-                    k === 's'
-                      ? `radial-gradient(circle,${it[3]} 28%,${it[2]} 31%)`
-                      : k === 'p'
-                        ? `linear-gradient(90deg,${it[2]} 50%,${it[3]} 50%)`
-                        : `radial-gradient(circle,${it[4]} 55%,${it[2]} 58%)`;
-                  return `<div><span class="dot" style="background:${bg};border:1px solid var(--line)"></span><span class="grow">${it[0]}<br><small>${
+                  return `<div><canvas class="gprev ${k === 'b' ? 'sq' : ''}" data-prev="${k}" data-idx="${i}" width="96" height="96"></canvas><span class="grow">${it[0]}<br><small>${
                     own.includes(i) ? 'Owned' : fmt(it[1]) + ' coins'
                   }</small></span><button data-a="item" data-v="${i}" ${
                     i === cur || (!own.includes(i) && save.coins < it[1]) ? 'disabled' : ''
@@ -1969,14 +2137,20 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
                 })
                 .join('')
             : ([
-                ['power', 'Power', 'Faster strikes'],
-                ['aim', 'Aim line', 'Longer guide'],
-                ['weight', 'Weight', 'Pushes coins harder'],
+                ['power', 'Power', 'Faster strikes · +2.5 max speed per tier'],
+                ['aim', 'Aim line', 'Longer guide · +60 reach per tier'],
+                ['weight', 'Weight', 'Heavier hit · +8% mass per tier'],
               ] as const)
                 .map(([u, n, d]) => {
                   const l = save.up[u];
                   const c = 500 * (l + 1) ** 2;
-                  return act('up-' + u, n + ' · ' + l + '/4', d, l >= 4 ? 'Max' : fmt(c), l >= 4 || save.coins < c);
+                  const pips = Array.from(
+                    { length: 4 },
+                    (_, idx) => `<i class="${idx < l ? 'f' : ''}"></i>`
+                  ).join('');
+                  return `<div><span class="grow">${n} · ${l}/4<br><small>${d}</small><span class="pips">${pips}</span></span><button data-a="up-${u}" ${
+                    l >= 4 || save.coins < c ? 'disabled' : ''
+                  }>${l >= 4 ? 'Max' : fmt(c)}</button></div>`;
                 })
                 .join('')) +
           `</div>`
@@ -2045,6 +2219,10 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
           'anim',
           'Animated striker ring'
         )}${sw('chat', 'Stickers in matches')}${sw('tour', 'Tournament rules')}</div>
+<h2>Graphics quality</h2>${seg('graphics', save.set.graphics || 'high', [
+          ['high', 'High'],
+          ['balanced', 'Balanced'],
+        ])}
 <h2>Touch sensitivity</h2>${seg('sens', save.set.sens, [
           ['low', 'Low'],
           ['mid', 'Medium'],
@@ -2114,6 +2292,11 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
         for (const [px, py, t] of set) {
           g.drawImage(sprite(t, save.striker, save.puck), px - 70, py - 70, 140, 140);
         }
+      });
+      $$<HTMLCanvasElement>('[data-prev]').forEach((c) => {
+        const kind = c.dataset.prev as 's' | 'p' | 'b';
+        const idx = Number(c.dataset.idx) || 0;
+        drawEquipmentPreview(c, kind, idx, save.striker, save.puck);
       });
     }
 
@@ -2742,7 +2925,9 @@ ${
       )}</h1><button data-a="r-leave">Leave</button></div>
 <div class="card"><small>Room code ${
         r.locked ? '· password on' : '· open'
-      }</small><div class="code">${n.code}</div><button class="cta" style="width:100%" data-a="r-share">Invite friends</button></div>
+      } · ${n.conn.transport === 'server' ? 'Live server' : 'Peer-to-peer'}</small><div class="code">${
+        n.code
+      }</div><div class="two" style="margin-top:8px"><button data-a="r-copy">Copy code</button><button class="cta" style="min-height:48px;font-size:15px;border-radius:12px" data-a="r-share">Invite friends</button></div></div>
 ${
   n.host
     ? `<div class="list"><div><span class="grow">Game</span><select data-r="mode" aria-label="Game" style="width:auto">${MODES.map(
@@ -2793,6 +2978,7 @@ ${
       if (ev.t === 'kicked') return roomFail('The host removed you from the room.');
       if (ev.t === 'lobby' && ev.room) {
         n.room = ev.room as RoomInfo;
+        n.host = n.id === n.room.hostId;
         const me = n.room.players.find((x) => x.id === n.id);
         n.team = me ? me.team : -1;
         if (!n.room.playing) showLobby(true);
@@ -3049,6 +3235,12 @@ ${
         if (root.querySelector('#gsay')) closeSheet();
         return;
       }
+      if (a === 'r-copy') {
+        navigator.clipboard
+          ?.writeText(n.code)
+          .then(() => toast('Room code copied: ' + n.code), () => toast('Code: ' + n.code));
+        return;
+      }
       if (a === 'r-share') {
         const url = window.location.origin + '/#room-' + n.code;
         const text = 'Join my GCB room. Code: ' + n.code;
@@ -3068,7 +3260,8 @@ ${
         return;
       }
       if (a === 'r-team') {
-        return n.host ? setTeam(n.room.players[0], Number(v)) : void n.conn.send({ t: 'team', team: Number(v) });
+        const self = n.room.players.find((x) => x.id === n.id);
+        return n.host && self ? setTeam(self, Number(v)) : void n.conn.send({ t: 'team', team: Number(v) });
       }
       if (a === 'r-ready') return void n.conn.send({ t: 'ready' });
       if (!n.host) return;
@@ -3257,7 +3450,11 @@ ${
       else if (a === 'gear') ui.gear = v as GearTab;
       else if (a === 'color') save.color = Number(v);
       else if (a === 'bot') save.bot = Number(v);
-      else if (a === 'sens') save.set.sens = v as SensMode;
+      else if (a === 'graphics') {
+        save.set.graphics = v as GraphicsMode;
+        boardKey = '';
+        resize();
+      } else if (a === 'sens') save.set.sens = v as SensMode;
       else if (a === 'sw') {
         const key = v as keyof SaveData['set'];
         (save.set[key] as boolean) = !save.set[key];

@@ -162,6 +162,12 @@
   scrollbar-width: none;
   min-width: 0;
   padding-bottom: 2px;
+  padding-right: 18px;
+}
+
+.fade-x {
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0%, #000 88%, transparent 100%);
 }
 
 .chips::-webkit-scrollbar {
@@ -174,6 +180,7 @@
   font-weight: 600;
   background: var(--card);
   white-space: nowrap;
+  padding-inline: 12px;
 }
 
 .chips button.on {
@@ -430,6 +437,7 @@
   min-width: 0;
   scrollbar-width: none;
   padding-block: 2px;
+  padding-right: 20px;
 }
 
 .scroll::-webkit-scrollbar {
@@ -701,7 +709,7 @@
   transform: translate(-50%, -50%);
   touch-action: none;
   border-radius: 6%;
-  box-shadow: 0 14px 34px #0007;
+  box-shadow: 0 18px 42px #0008, 0 4px 12px #0005;
 }
 
 #ctl {
@@ -718,8 +726,21 @@
   top: 4px;
   height: 34px;
   border-radius: 99px;
-  background: linear-gradient(#7d4a22, #b9793f 55%, #8d5527);
-  box-shadow: inset 0 2px 6px #0008;
+  background: linear-gradient(180deg, #5e3415 0%, #9b6030 32%, #bd7d43 58%, #6d3d19 100%);
+  border: 1px solid #f0cf9250;
+  box-shadow: inset 0 2px 7px #0009, 0 2px 6px #0003;
+}
+
+#track::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #321807cc, #8d582b55);
 }
 
 #sl {
@@ -863,6 +884,10 @@
   margin-inline: auto;
 }
 
+#welcome h1 {
+  text-align: center;
+}
+
 .logo {
   width: min(180px, 48%);
   margin: 0 auto;
@@ -999,6 +1024,81 @@
   height: 40px;
   border-radius: 50%;
   flex: none;
+}
+
+.gprev {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 50%;
+}
+
+.gprev.sq {
+  border-radius: 10px;
+  box-shadow: 0 3px 8px #0003;
+}
+
+.pips {
+  display: inline-flex;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.pips i {
+  display: block;
+  width: 24px;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--fill);
+}
+
+.pips i.f {
+  background: var(--tint);
+}
+
+.streak {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.streak .day {
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 7px 2px;
+  text-align: center;
+  border: 1.5px solid transparent;
+  font-variant-numeric: tabular-nums;
+}
+
+.streak .day small {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.streak .day b {
+  display: block;
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.streak .day.done {
+  background: color-mix(in srgb, var(--good) 16%, var(--bg));
+  color: var(--good);
+  border-color: color-mix(in srgb, var(--good) 40%, transparent);
+}
+
+.streak .day.now {
+  background: color-mix(in srgb, var(--tint) 14%, var(--bg));
+  color: var(--tint);
+  border-color: var(--tint);
+}
+
+.m-bar {
+  margin-top: 6px;
+  max-width: 220px;
 }
 
 #wheel {

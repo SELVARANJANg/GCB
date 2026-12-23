@@ -53,6 +53,7 @@ export type GameMode = 'pool' | 'carrom' | 'freestyle';
 export type Lang = 'en' | 'ta' | 'hi';
 export type LookMode = 'auto' | 'light' | 'dark';
 export type SensMode = 'low' | 'mid' | 'high';
+export type GraphicsMode = 'high' | 'balanced';
 export type TabId = 'play' | 'rewards' | 'gear' | 'profile' | 'settings';
 export type GearTab = 's' | 'p' | 'b' | 'u';
 export type MatchKind = 'ai' | 'two' | 'practice' | 'tutorial' | 'gold' | 'challenge' | 'room';
@@ -277,6 +278,7 @@ export interface Settings {
   look: LookMode;
   tour: boolean;
   sens: SensMode;
+  graphics: GraphicsMode;
 }
 
 export interface SaveData {
@@ -352,6 +354,7 @@ export const DEF: SaveData = {
     look: 'auto',
     tour: false,
     sens: 'mid',
+    graphics: 'high',
   },
 };
 
@@ -359,7 +362,10 @@ export const SENS: Record<SensMode, number> = { low: 430, mid: 320, high: 230 };
 export const ID_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 export function clean(s: unknown, n = 14): string {
-  return String(s ?? '').replace(/[<>&"'`]/g, '').trim().slice(0, n);
+  return String(s ?? '')
+    .replace(/[<>&"`]/g, '')
+    .trim()
+    .slice(0, n);
 }
 
 export function gcbId(seed?: string): string {

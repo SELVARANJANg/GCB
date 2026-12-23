@@ -42,7 +42,7 @@ const PEER_PREFIX = 'gcbrm-';
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function cleanStr(val: unknown, max = 20): string {
-  return String(val ?? '').replace(/[<>&"'`]/g, '').trim().slice(0, max);
+  return String(val ?? '').replace(/[<>&"`]/g, '').trim().slice(0, max);
 }
 
 function makeCode(): string {
