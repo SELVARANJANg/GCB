@@ -900,3 +900,81 @@ export function drawEquipmentPreview(
     paintBoard(ctx, w, index, false);
   }
 }
+
+export interface LuckyTarget {
+  x: number;
+  y: number;
+  rGold: number;
+  rRed: number;
+  rCyan: number;
+}
+
+export function drawLuckyTarget(
+  c: CanvasRenderingContext2D,
+  target: LuckyTarget,
+  timeSec: number
+): void {
+  const pulse = 1 + Math.sin(timeSec * 3.4) * 0.035;
+  c.save();
+  // Outer cyan ambient glow
+  const outer = c.createRadialGradient(
+    target.x,
+    target.y,
+    target.rRed * 0.7,
+    target.x,
+    target.y,
+    target.rCyan * 1.18
+  );
+  outer.addColorStop(0, 'rgba(34,211,238,0.18)');
+  outer.addColorStop(0.75, 'rgba(34,211,238,0.10)');
+  outer.addColorStop(1, 'rgba(34,211,238,0)');
+  disk(c, target.x, target.y, target.rCyan * 1.18, outer);
+
+  // Cyan outer ring
+  disk(c, target.x, target.y, target.rCyan, 'rgba(34,211,238,0.10)', '#22d3ee', 5.5);
+  disk(c, target.x, target.y, target.rCyan - 4, null, 'rgba(255,255,255,0.45)', 1.6);
+
+  // Red middle ring
+  const redFill = c.createRadialGradient(
+    target.x,
+    target.y,
+    target.rGold * 0.5,
+    target.x,
+    target.y,
+    target.rRed
+  );
+  redFill.addColorStop(0, 'rgba(239,68,68,0.34)');
+  redFill.addColorStop(1, 'rgba(239,68,68,0.12)');
+  disk(c, target.x, target.y, target.rRed, redFill, '#ef4444', 5.5);
+
+  // Pulsing Gold bullseye
+  const goldGrad = c.createRadialGradient(
+    target.x,
+    target.y,
+    0,
+    target.x,
+    target.y,
+    target.rGold * pulse
+  );
+  goldGrad.addColorStop(0, 'rgba(254,240,138,0.9)');
+  goldGrad.addColorStop(0.7, 'rgba(250,204,21,0.75)');
+  goldGrad.addColorStop(1, 'rgba(217,119,6,0.4)');
+  disk(c, target.x, target.y, target.rGold * pulse, goldGrad, '#fef08a', 5);
+  c.restore();
+}
+
+export function drawGoldenHalo(
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  timeSec: number
+): void {
+  const pulse = 1.45 + Math.sin(timeSec * 4.5) * 0.14;
+  const g = c.createRadialGradient(x, y, r * 0.5, x, y, r * pulse);
+  g.addColorStop(0, 'rgba(253,224,71,0.72)');
+  g.addColorStop(0.55, 'rgba(245,158,11,0.32)');
+  g.addColorStop(1, 'rgba(245,158,11,0)');
+  disk(c, x, y, r * pulse, g);
+}
+

@@ -1652,6 +1652,717 @@
   }
 }
 
+/* ---------- Wallet Bar & Daily Goal ---------- */
+.head-row {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.wallet {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.wpill,
+#app .wpill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  min-height: 30px;
+  border-radius: 99px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px #0001;
+}
+
+#app .wpill.tkt {
+  cursor: pointer;
+  background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+  color: #fff;
+  border-color: #fde04788;
+}
+
+.goal-card,
+#app .goal-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  text-align: left;
+  color: #fff;
+  background: linear-gradient(135deg, #4338ca, #7c3aed 58%, #2563eb);
+  border: 1.5px solid #fde04766;
+  box-shadow: 0 6px 18px #4338ca38;
+}
+
+#app .goal-card:disabled {
+  opacity: 0.96;
+  cursor: default;
+}
+
+#app .goal-card.ready {
+  background: linear-gradient(135deg, #d97706, #ea580c);
+  border-color: #fef08a;
+  box-shadow: 0 6px 20px #ea580c55;
+}
+
+.goal-card b {
+  display: block;
+  font-size: 13px;
+}
+
+.goal-bar {
+  display: block;
+  height: 7px;
+  background: #0005;
+  border-radius: 99px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.goal-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #fde047, #f59e0b);
+  border-radius: 99px;
+}
+
+.goal-rew {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  font-size: 13px;
+  color: #fef08a;
+}
+
+/* ---------- Rich Arena Carousel ---------- */
+.arena-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin: 4px 0 6px;
+}
+
+.arena-carousel {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 6px 28px 10px;
+  scrollbar-width: none;
+  width: 100%;
+}
+
+.arena-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+#app .arena-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  border-radius: 50%;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: #0f172acc;
+  color: #fde047;
+  border: 1.5px solid #fde04788;
+  box-shadow: 0 4px 12px #0005;
+}
+
+#app .arena-nav.prev {
+  left: 2px;
+}
+
+#app .arena-nav.next {
+  right: 2px;
+}
+
+#app .arena-nav svg {
+  width: 18px;
+  height: 18px;
+}
+
+#app .arena-card {
+  position: relative;
+  flex: 0 0 min(244px, 78%);
+  scroll-snap-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px 12px;
+  border-radius: 20px;
+  color: #fff;
+  background: linear-gradient(170deg, var(--a1), var(--a2));
+  border: 2px solid #ffffff28;
+  box-shadow: 0 10px 24px #0004;
+  text-align: center;
+  overflow: hidden;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+#app .arena-card.on {
+  border-color: #fde047;
+  box-shadow: 0 0 0 3px #fde04744, 0 12px 26px #0006;
+  transform: translateY(-2px);
+}
+
+.arena-sky {
+  width: 100%;
+  height: 62px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  margin-bottom: -10px;
+}
+
+.arena-mark {
+  width: 100%;
+  max-width: 196px;
+  height: 64px;
+  display: block;
+}
+
+.arena-badge {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  background: linear-gradient(180deg, #f8fafc, #cbd5e1);
+  border: 2.5px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 4px 10px 6px;
+  box-shadow: 0 4px 10px #0005;
+  color: #0f172a;
+}
+
+.arena-city {
+  display: block;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+.arena-tag {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: var(--a1);
+}
+
+.arena-cp {
+  align-self: flex-start;
+  background: linear-gradient(90deg, #facc15, #f59e0b);
+  color: #3f2200;
+  font-size: 11px;
+  font-weight: 900;
+  padding: 2px 9px;
+  border-radius: 99px;
+  box-shadow: 0 2px 6px #0004;
+}
+
+.arena-rew {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  background: #00000044;
+  border-radius: 12px;
+  padding: 8px 4px;
+}
+
+.arena-rew span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.arena-fee {
+  width: 100%;
+  background: #00000038;
+  border-radius: 10px;
+  padding: 5px 8px;
+  font-size: 12px;
+  color: #fff;
+}
+
+.arena-fee b {
+  color: #fde047;
+  font-variant-numeric: tabular-nums;
+}
+
+.arena-rule {
+  font-size: 11px;
+  color: #ffffffd8;
+  font-weight: 600;
+}
+
+/* ---------- Lucky Shot Prize Ladder HUD ---------- */
+#luckyHud:not([hidden]) {
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #0b1c3d, #172554 60%, #0f172a);
+  border: 1.5px solid #38bdf866;
+  color: #fff;
+  box-shadow: 0 6px 18px #0005;
+}
+
+.lucky-brand {
+  display: flex;
+  flex-direction: column;
+  line-height: 0.92;
+  flex: none;
+}
+
+.lucky-brand b {
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #fff;
+}
+
+.lucky-brand span {
+  font-size: 13px;
+  font-weight: 800;
+  font-style: italic;
+  color: #7dd3fc;
+}
+
+.lucky-tiers {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+.lt {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lt span {
+  color: #fde047;
+  font-weight: 900;
+}
+
+.ring-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: auto;
+  flex: none;
+}
+
+.ring-dot.gold {
+  background: #facc15;
+  box-shadow: 0 0 8px #facc15;
+}
+
+.ring-dot.red {
+  background: #ef4444;
+  box-shadow: 0 0 8px #ef4444;
+}
+
+.ring-dot.cyan {
+  background: #22d3ee;
+  box-shadow: 0 0 8px #22d3ee;
+}
+
+.rw-hero {
+  display: flex;
+  justify-content: center;
+  padding: 6px 0 2px;
+}
+
+/* ---------- Jackpot Banner & Roulette Spinner ---------- */
+.jp-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #1d4ed8, #4f46e5 55%, #0ea5e9);
+  color: #fff;
+  border: 1.5px solid #fde04788;
+  box-shadow: 0 8px 22px #1d4ed844;
+}
+
+.jp-banner small {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #fde047 !important;
+}
+
+.jp-banner b {
+  display: block;
+  font-size: 18px;
+}
+
+.jp-banner span {
+  font-size: 12px;
+  color: #e0f2fe;
+}
+
+#app .jp-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fde047, #f59e0b);
+  color: #3f2200;
+  font-weight: 900;
+  font-size: 14px;
+  box-shadow: 0 4px 12px #0004;
+  flex: none;
+}
+
+.jp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.jp-head small {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--tint);
+}
+
+.jp-strip-wrap {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #0f172a;
+  border: 3px solid #facc15;
+  padding: 14px 0 12px;
+  box-shadow: inset 0 0 18px #0008;
+}
+
+.jp-pointer {
+  position: absolute;
+  top: -2px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #fde047;
+  font-size: 20px;
+  z-index: 4;
+  text-shadow: 0 2px 6px #000;
+  pointer-events: none;
+}
+
+.jp-strip {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+.jp-slot {
+  flex: 0 0 86px;
+  margin: 0 4px;
+  padding: 10px 6px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  color: #fff;
+  background: linear-gradient(160deg, #475569, #1e293b);
+  border: 1.5px solid #94a3b866;
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.jp-slot.rare {
+  background: linear-gradient(160deg, #2563eb, #1e3a8a);
+  border-color: #60a5fa;
+}
+
+.jp-slot.epic {
+  background: linear-gradient(160deg, #d97706, #9a3412);
+  border-color: #fde047;
+}
+
+#app .jp-five {
+  background: linear-gradient(180deg, #fde047, #f59e0b);
+  color: #3f2200;
+  font-weight: 800;
+  border-radius: 14px;
+}
+
+/* ---------- Visual 7-Day Daily Reward Calendar ---------- */
+.daily-cal {
+  border-radius: 20px;
+  padding: 14px;
+  background: linear-gradient(165deg, #4c1d95, #312e81 65%, #1e1b4b);
+  color: #fff;
+  box-shadow: 0 10px 26px #312e8144;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.daily-cal small {
+  color: #e9d5ffcc !important;
+}
+
+.cal-pill,
+#app .cal-pill {
+  padding: 6px 12px;
+  min-height: 30px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 800;
+  background: #22c55e;
+  color: #052e16;
+  white-space: nowrap;
+  flex: none;
+}
+
+.cal-pill.done {
+  background: #ffffff22;
+  color: #e2e8f0;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+#app .cal-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 6px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #7c3aed66, #3b0764aa);
+  border: 1.5px solid #ffffff30;
+  color: #fff;
+  text-align: center;
+  min-width: 0;
+}
+
+#app .cal-card:disabled {
+  opacity: 0.9;
+  cursor: default;
+}
+
+#app .cal-card.done {
+  background: linear-gradient(180deg, #16a34a66, #14532daa);
+  border-color: #86efac88;
+}
+
+#app .cal-card.now {
+  background: linear-gradient(180deg, #f59e0b88, #b45309cc);
+  border-color: #fde047;
+  box-shadow: 0 0 0 2px #fde04755;
+}
+
+.cal-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.cal-ok {
+  color: #86efac;
+  font-style: normal;
+}
+
+.cal-badge {
+  background: #22c55e;
+  color: #052e16;
+  padding: 1px 5px;
+  border-radius: 99px;
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 900;
+}
+
+.cal-lock {
+  color: #fde047aa;
+  font-style: normal;
+  font-size: 8px;
+}
+
+.cal-ico {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cal-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.cal-txt b {
+  font-size: 11px;
+  line-height: 1.15;
+}
+
+.cal-txt small {
+  font-size: 9.5px;
+  line-height: 1.15;
+  color: #f3e8ffbb !important;
+}
+
+#app .cal-card.cal-day7 {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  text-align: left;
+  padding: 12px 14px;
+  gap: 12px;
+  background: linear-gradient(120deg, #6d28d9, #b45309);
+  border-color: #fde047;
+}
+
+#app .cal-card.cal-day7 .cal-top {
+  display: none;
+}
+
+#app .cal-card.cal-day7 .cal-txt b {
+  font-size: 14px;
+  color: #fef08a;
+}
+
+#app .cal-card.cal-day7 .cal-txt small {
+  font-size: 11px;
+}
+
+/* ---------- Royal Drops Modal ---------- */
+.royal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.royal-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px 8px;
+  border-radius: 14px;
+  background: linear-gradient(170deg, var(--rc), #111827);
+  border: 1.5px solid #ffffff30;
+  color: #fff;
+  text-align: center;
+}
+
+.royal-card.done {
+  opacity: 0.65;
+}
+
+.royal-card b {
+  font-size: 11px;
+  line-height: 1.15;
+}
+
+.royal-card small {
+  font-size: 9.5px;
+  color: #e2e8f0cc !important;
+}
+
+.rc-badge {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  font-size: 9px;
+  font-weight: 900;
+  background: #0006;
+  color: #fde047;
+  padding: 1px 5px;
+  border-radius: 6px;
+}
+
+.rc-ico {
+  margin-top: 8px;
+}
+
+#app .royal-card button {
+  width: 100%;
+  margin-top: 4px;
+  min-height: 28px;
+  padding: 4px 6px;
+  font-size: 10px;
+  font-weight: 800;
+  border-radius: 9px;
+  background: #22c55e;
+  color: #052e16;
+}
+
+#app .royal-card button:disabled {
+  background: #ffffff22;
+  color: #cbd5e1;
+}
+
+@media (max-width: 380px) {
+  .wallet {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .cal-grid,
+  .royal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #app .arena-card {
+    flex-basis: min(218px, 82%);
+  }
+  #luckyHud:not([hidden]) {
+    padding: 6px 8px;
+  }
+}
+
 /* Apple-style Legal / Terms & Conditions page print formatting */
 @media print {
   .legal-no-print {

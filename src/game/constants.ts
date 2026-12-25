@@ -24,6 +24,121 @@ export const ARENAS: readonly [string, number, string, number][] = [
   ['Dubai', 1000, '#14468c', 0.022],
   ['Tokyo', 5000, '#8a1a3a', 0.012],
   ['London', 10000, '#145c43', 0.005],
+  ['New York', 15000, '#9a1b23', 0.004],
+  ['Singapore', 25000, '#14338f', 0.002],
+];
+
+export interface ArenaMeta {
+  tag: string;
+  grad: [string, string];
+  cp: number;
+  tickets: number;
+  chestPct: number;
+  accent: string;
+}
+
+export const ARENA_META: readonly ArenaMeta[] = [
+  { tag: 'CLUB', grad: ['#9c2f1f', '#52150c'], cp: 40, tickets: 1, chestPct: 35, accent: '#f5b942' },
+  { tag: 'ARENA', grad: ['#68208a', '#2d0c42'], cp: 100, tickets: 1, chestPct: 50, accent: '#36d6e7' },
+  { tag: 'PALACE', grad: ['#1656a8', '#0a2552'], cp: 160, tickets: 2, chestPct: 55, accent: '#ffd43b' },
+  { tag: 'MASTER', grad: ['#a01f49', '#4a0b22'], cp: 240, tickets: 2, chestPct: 60, accent: '#ff922b' },
+  { tag: 'ROYAL', grad: ['#147052', '#093626'], cp: 300, tickets: 3, chestPct: 65, accent: '#74e8b4' },
+  { tag: 'SQUARE', grad: ['#b51f29', '#5a0c12'], cp: 350, tickets: 3, chestPct: 70, accent: '#60a5fa' },
+  { tag: 'PLAZA', grad: ['#1c3fb5', '#0c1c5e'], cp: 400, tickets: 4, chestPct: 75, accent: '#facc15' },
+];
+
+export type RewardIconKind =
+  | 'gem'
+  | 'ticket'
+  | 'chest'
+  | 'coins'
+  | 'box'
+  | 'cp'
+  | 'target'
+  | 'star'
+  | 'avatar'
+  | 'striker';
+
+export interface DailyCalItem {
+  day: number;
+  title: string;
+  sub: string;
+  icon: RewardIconKind;
+  coins?: number;
+  gems?: number;
+  tickets?: number;
+  chests?: number;
+  xp?: number;
+  featured?: boolean;
+}
+
+export const DAILY_CALENDAR: readonly DailyCalItem[] = [
+  { day: 1, title: 'Starter Chest', sub: '1 Chest + 200 Coins', icon: 'chest', chests: 1, coins: 200 },
+  { day: 2, title: '25 Gems', sub: '+100 Coins', icon: 'gem', gems: 25, coins: 100 },
+  { day: 3, title: '500 Coins', sub: '+1 Ticket', icon: 'coins', coins: 500, tickets: 1 },
+  { day: 4, title: '3 Tickets', sub: 'Jackpot spins', icon: 'ticket', tickets: 3 },
+  { day: 5, title: 'Lucky Box', sub: '1 Chest + 35 Gems', icon: 'box', chests: 1, gems: 35 },
+  { day: 6, title: '60 Gems', sub: '+500 Coins', icon: 'gem', gems: 60, coins: 500 },
+  {
+    day: 7,
+    title: 'Grand GCB Bundle',
+    sub: '2,500 Coins · 100 Gems · 5 Tickets · 2 Chests',
+    icon: 'striker',
+    coins: 2500,
+    gems: 100,
+    tickets: 5,
+    chests: 2,
+    xp: 120,
+    featured: true,
+  },
+];
+
+export interface JackpotPrize {
+  id: string;
+  label: string;
+  icon: RewardIconKind;
+  coins?: number;
+  gems?: number;
+  tickets?: number;
+  chests?: number;
+  unlockStriker?: boolean;
+  tier: 'common' | 'rare' | 'epic';
+}
+
+export const JACKPOT_PRIZES: readonly JackpotPrize[] = [
+  { id: 'c1000', label: '1,000', icon: 'coins', coins: 1000, tier: 'common' },
+  { id: 'g25', label: '25 Gems', icon: 'gem', gems: 25, tier: 'common' },
+  { id: 'c3000', label: '3,000', icon: 'coins', coins: 3000, tier: 'common' },
+  { id: 'ch1', label: '1 Chest', icon: 'chest', chests: 1, tier: 'rare' },
+  { id: 'c7500', label: '7,500', icon: 'coins', coins: 7500, tier: 'rare' },
+  { id: 'g75', label: '75 Gems', icon: 'gem', gems: 75, tier: 'rare' },
+  { id: 'tk2', label: '2 Tickets', icon: 'ticket', tickets: 2, tier: 'common' },
+  { id: 'c10000', label: '10,000', icon: 'coins', coins: 10000, tier: 'epic' },
+  { id: 'box1', label: 'Lucky Box', icon: 'box', chests: 2, gems: 40, tier: 'epic' },
+  { id: 'sk1', label: 'Pro Striker', icon: 'striker', unlockStriker: true, coins: 2000, tier: 'epic' },
+];
+
+export interface RoyalOffer {
+  id: string;
+  title: string;
+  badge: string;
+  sub: string;
+  icon: RewardIconKind;
+  coins?: number;
+  gems?: number;
+  tickets?: number;
+  chests?: number;
+  xp?: number;
+  color: string;
+}
+
+export const ROYAL_OFFERS: readonly RoyalOffer[] = [
+  { id: 'r-coins', title: 'Gold Stack', badge: 'x600', sub: 'Free daily coins', icon: 'coins', coins: 600, color: '#6b3e14' },
+  { id: 'r-tickets', title: 'Jackpot Pass', badge: 'x2', sub: 'Free roulette tickets', icon: 'ticket', tickets: 2, color: '#1b4f8c' },
+  { id: 'r-gems', title: 'Sapphire Drop', badge: 'x20', sub: 'Sparkling gems', icon: 'gem', gems: 20, color: '#0f5c6e' },
+  { id: 'r-chest', title: 'Victory Box', badge: 'x1', sub: 'Striker chance', icon: 'box', chests: 1, color: '#8f1f3d' },
+  { id: 'r-xp', title: 'Master Boost', badge: '+40 XP', sub: 'Level & CP boost', icon: 'cp', xp: 40, coins: 250, color: '#4d2b8a' },
+  { id: 'r-grand', title: 'Crown Bonus', badge: 'x1,200', sub: 'Premium daily drop', icon: 'star', coins: 1200, tickets: 1, color: '#7d5207' },
 ];
 
 export const STRIKERS: readonly [string, number, string, string][] = [
@@ -343,6 +458,14 @@ export interface SaveData {
   st: Stats;
   set: Settings;
   mute?: boolean;
+  gems: number;
+  tickets: number;
+  cp: number;
+  goal: number;
+  goalClaimed: boolean;
+  royalDay: string;
+  royalClaimed: number[];
+  jackpotFree: string;
 }
 
 export const DEF: SaveData = {
@@ -390,6 +513,14 @@ export const DEF: SaveData = {
     bounce: true,
     slowReplay: false,
   },
+  gems: 50,
+  tickets: 3,
+  cp: 0,
+  goal: 0,
+  goalClaimed: false,
+  royalDay: '',
+  royalClaimed: [],
+  jackpotFree: '',
 };
 
 export const SENS: Record<SensMode, number> = { low: 430, mid: 320, high: 230 };
@@ -426,6 +557,14 @@ export function loadSave(): SaveData {
       st: { ...base.st, ...(o.st || {}) },
       set: { ...base.set, ...(o.set || {}) },
       up: { ...base.up, ...(o.up || {}) },
+      gems: typeof o.gems === 'number' && Number.isFinite(o.gems) ? o.gems : base.gems,
+      tickets: typeof o.tickets === 'number' && Number.isFinite(o.tickets) ? o.tickets : base.tickets,
+      cp: typeof o.cp === 'number' && Number.isFinite(o.cp) ? o.cp : base.cp,
+      goal: typeof o.goal === 'number' && Number.isFinite(o.goal) ? o.goal : base.goal,
+      goalClaimed: Boolean(o.goalClaimed),
+      royalDay: typeof o.royalDay === 'string' ? o.royalDay : '',
+      royalClaimed: Array.isArray(o.royalClaimed) ? o.royalClaimed : [],
+      jackpotFree: typeof o.jackpotFree === 'string' ? o.jackpotFree : '',
     };
     if (o.mute) merged.set.sound = false;
     return merged;

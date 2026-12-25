@@ -146,6 +146,14 @@ export type CloudSaveSubset = Pick<
   | 'acc'
   | 'st'
   | 'set'
+  | 'gems'
+  | 'tickets'
+  | 'cp'
+  | 'goal'
+  | 'goalClaimed'
+  | 'royalDay'
+  | 'royalClaimed'
+  | 'jackpotFree'
 >;
 
 export function extractCloudSave(save: SaveData): CloudSaveSubset {
@@ -173,6 +181,14 @@ export function extractCloudSave(save: SaveData): CloudSaveSubset {
     acc: save.acc,
     st: save.st,
     set: save.set,
+    gems: save.gems,
+    tickets: save.tickets,
+    cp: save.cp,
+    goal: save.goal,
+    goalClaimed: save.goalClaimed,
+    royalDay: save.royalDay,
+    royalClaimed: save.royalClaimed,
+    jackpotFree: save.jackpotFree,
   };
 }
 

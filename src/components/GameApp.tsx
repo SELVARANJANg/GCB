@@ -2,12 +2,15 @@ import { useEffect, useRef } from 'react';
 import {
   ACH,
   ARENAS,
+  ARENA_META,
   BASE,
   BOARDS,
   BOTS,
   COLORS,
+  DAILY_CALENDAR,
   DEF,
   F,
+  JACKPOT_PRIZES,
   L,
   LEVELS,
   MISSIONS,
@@ -16,6 +19,7 @@ import {
   PR,
   PUCKS,
   R,
+  ROYAL_OFFERS,
   SENS,
   SR,
   STICKERS,
@@ -43,8 +47,25 @@ import {
   type SensMode,
   type TabId,
 } from '../game/constants.ts';
-import { GMARK, ic, logoSVG, stickerSVG } from '../game/assets.ts';
-import { disk, drawEquipmentPreview, lin, paintBoard, sprite } from '../game/graphics.ts';
+import {
+  GMARK,
+  arenaLandmarkSVG,
+  fmtShort,
+  ic,
+  logoSVG,
+  rewardIconSVG,
+  stickerSVG,
+} from '../game/assets.ts';
+import {
+  disk,
+  drawEquipmentPreview,
+  drawGoldenHalo,
+  drawLuckyTarget,
+  lin,
+  paintBoard,
+  sprite,
+  type LuckyTarget,
+} from '../game/graphics.ts';
 import { PTS, disc, forwardDir, rack, scatter, segDist, snapX, step } from '../game/physics.ts';
 import { buzz, audio as initAudio, sfx as playSfx } from '../game/sound.ts';
 import {
@@ -140,6 +161,7 @@ interface MatchState {
   lesson?: number;
   long?: boolean;
   note?: string;
+  target?: LuckyTarget;
   striker: Disc;
   ds: Disc[];
 }
@@ -327,12 +349,30 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
     const safeForward = (dy: number) => (!G ? true : forwardDir(dy, G.turn, tourOn()));
 
     function newDay() {
-      if (save.day !== today()) {
-        save.day = today();
+      const td = today();
+      if (save.day !== td) {
+        save.day = td;
         save.m = [0, 0, 0];
         save.claimed = [];
+        save.goal = 0;
+        save.goalClaimed = false;
         persist();
       }
+      if (save.royalDay !== td) {
+        save.royalDay = td;
+        save.royalClaimed = [];
+        persist();
+      }
+    }
+
+    function timeUntilMidnight(): string {
+      const now = new Date();
+      const end = new Date(now);
+      end.setHours(24, 0, 0, 0);
+      const diff = Math.max(0, end.getTime() - now.getTime());
+      const h = Math.floor(diff / 3_600_000);
+      const m = Math.floor((diff % 3_600_000) / 60_000);
+      return `${h}h ${String(m).padStart(2, '0')}m`;
     }
 
     function look() {
@@ -398,11 +438,18 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
             (remote.career?.length || 0) >= save.career.length ? remote.career || save.career : save.career,
           acc: save.acc || remote.acc || null,
           name: save.name || remote.name || 'Player',
+          gems: Math.max(save.gems || 0, typeof remote.gems === 'number' ? remote.gems : 0),
+          tickets: Math.max(save.tickets || 0, typeof remote.tickets === 'number' ? remote.tickets : 0),
+          cp: Math.max(save.cp || 0, typeof remote.cp === 'number' ? remote.cp : 0),
+          goal: Math.max(save.goal || 0, typeof remote.goal === 'number' ? remote.goal : 0),
+          royalClaimed: save.royalDay === remote.royalDay
+            ? Array.from(new Set([...(save.royalClaimed || []), ...(remote.royalClaimed || [])]))
+            : save.royalClaimed,
         };
         persistSave(save);
         look();
         draw(true);
-      } else if (localXp > remoteXp || save.coins !== remote.coins) {
+      } else if (localXp > remoteXp || save.coins !== remote.coins || save.gems !== remote.gems) {
         void saveCloudProgress(uid, save);
       }
     }
@@ -545,7 +592,7 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
             : '';
         $('s' + p).textContent = hide
           ? G.kind === 'gold'
-            ? '1,000 coins'
+            ? 'Target bullseye'
             : ch
               ? String(Math.max(0, ch[1] - G.shots))
               : String(G.shots)
@@ -652,7 +699,7 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
 
       let md = ui.mode;
       let arena = ui.arena;
-      let bot = Math.max(save.bot, arena);
+      let bot = Math.min(BOTS.length - 1, Math.max(save.bot, arena));
       let career = lv || 0;
       const L_ = lv ? LEVELS[lv - 1] : null;
       if (L_) {
@@ -681,6 +728,19 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
         save.coins -= fee;
       }
 
+      const goldPresets: {
+        g: [number, number];
+        blockers: [number, number][];
+        t: LuckyTarget;
+      }[] = [
+        { g: [330, 480], blockers: [[470, 480]], t: { x: 760, y: 720, rGold: 38, rRed: 96, rCyan: 162 } },
+        { g: [650, 470], blockers: [[515, 470]], t: { x: 245, y: 310, rGold: 38, rRed: 96, rCyan: 162 } },
+        { g: [500, 560], blockers: [[385, 420], [615, 420]], t: { x: 500, y: 245, rGold: 38, rRed: 96, rCyan: 162 } },
+        { g: [350, 540], blockers: [[520, 440]], t: { x: 735, y: 315, rGold: 38, rRed: 96, rCyan: 162 } },
+      ];
+      const dayHash = [...today()].reduce((a, ch) => a + ch.charCodeAt(0), 0);
+      const gp = goldPresets[dayHash % goldPresets.length];
+
       G = {
         kind,
         md,
@@ -708,10 +768,11 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
         shots: 0,
         hist: [],
         lesson: 0,
+        target: kind === 'gold' ? { ...gp.t } : undefined,
         striker: disc(500, BASE[0], 's', SR, 2.3 + save.up.weight * 0.18),
         ds:
           kind === 'gold'
-            ? [disc(rnd(150, 850), rnd(230, 560), 'g'), disc(380, 450, 1), disc(630, 420, 0)]
+            ? [disc(gp.g[0], gp.g[1], 'g'), ...gp.blockers.map(([bx, by]) => disc(bx, by, 1))]
             : kind === 'tutorial'
               ? [disc(150, 150, 0)]
               : kind === 'challenge' && L_?.ch
@@ -731,18 +792,29 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
 
       $('page').hidden = $('tabs').hidden = true;
       $('game').hidden = false;
+      const luckyHud = $('luckyHud');
+      luckyHud.hidden = kind !== 'gold';
+      if (kind === 'gold') {
+        luckyHud.innerHTML =
+          `<div class="lucky-brand"><b>LUCKY</b><span>Shot</span></div>` +
+          `<div class="lucky-tiers">` +
+          `<div class="lt lt-gold"><i class="ring-dot gold"></i>${rewardIconSVG('gem', 20)}<b>75</b><span>+</span>${rewardIconSVG('ticket', 20)}<b>3</b></div>` +
+          `<div class="lt lt-red"><i class="ring-dot red"></i>${rewardIconSVG('gem', 20)}<b>25</b><span>+</span>${rewardIconSVG('ticket', 20)}<b>2</b></div>` +
+          `<div class="lt lt-cyan"><i class="ring-dot cyan"></i>${rewardIconSVG('coins', 20)}<b>1,000</b><span>+</span>${rewardIconSVG('ticket', 20)}<b>1</b></div>` +
+          `</div>`;
+      }
       closeSheet();
       $('title').textContent = career
         ? 'Level ' + career + (kind === 'ai' ? ' · ' + MODES.find((m) => m[0] === md)![1] : ' · Challenge')
         : kind === 'gold'
-          ? 'Lucky shot'
+          ? 'Lucky Shot'
           : kind === 'practice'
             ? T('practice')
             : kind === 'tutorial'
               ? T('tutorial')
               : MODES.find((m) => m[0] === md)![1] + (kind === 'ai' ? ' · ' + ARENAS[arena][0] : '');
 
-      placeStriker(500);
+      placeStriker(kind === 'gold' ? 360 : 500);
       tools();
       hud();
       resize();
@@ -754,7 +826,7 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
           : G.tour
             ? 'Tournament rules: strike forward only.'
             : kind === 'gold'
-              ? 'One shot. Pocket the golden coin.'
+              ? 'Land the Gold Puck on the target!'
               : kind === 'tutorial'
                 ? 'Step 1 of 3: move the striker with the slider below the board.'
                 : 'Drag back anywhere on the board, then release.'
@@ -906,7 +978,9 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
         save.career[n - 1] = Math.max(old, stars);
         save.coins += coins;
         save.xp += 30;
-        extra = '★'.repeat(stars) + '☆'.repeat(3 - stars) + (coins ? ` · +${fmt(coins)} coins` : '');
+        save.cp += 30;
+        save.goal = Math.min(100, save.goal + 15);
+        extra = '★'.repeat(stars) + '☆'.repeat(3 - stars) + (coins ? ` · +${fmt(coins)} coins · +30 CP` : ' · +30 CP');
       }
       if (save.match?.career) save.match = null;
       persist();
@@ -955,18 +1029,26 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
         const s = save.st;
         s.played++;
         if (won) {
+          const meta = ARENA_META[G.arena] || ARENA_META[0];
           save.coins += fee * 2;
           save.chests = Math.min(9, save.chests + 1);
+          save.cp += meta.cp;
+          save.tickets += meta.tickets;
+          save.goal = Math.min(100, save.goal + 25);
           s.won++;
           s.run++;
           s.best = Math.max(s.best, s.run);
           save.m[1]++;
-          extra = `<p>+${fmt(fee * 2)} coins, 1 victory chest and 50 XP.</p>`;
+          extra = `<p>+${fmt(fee * 2)} coins · +${meta.cp} CP · +${meta.tickets} Ticket${
+            meta.tickets > 1 ? 's' : ''
+          } · 1 Victory Chest · +50 XP</p>`;
         } else if (w < 0) {
           save.coins += fee;
+          save.goal = Math.min(100, save.goal + 10);
           extra = '<p>Your entry fee is returned.</p>';
         } else {
           s.run = 0;
+          save.goal = Math.min(100, save.goal + 5);
           extra = '<p>+15 XP. Try precision mode for tight cuts.</p>';
         }
         save.xp += won ? 50 : 15;
@@ -991,15 +1073,53 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
       if (!G) return;
       G.moving = false;
       if (G.kind === 'gold') {
-        const won = G.shot.some((d) => d.t === 'g') && !G.foul;
-        const c = won ? 1000 : 50;
-        G.over = true;
-        save.coins += c;
+        const goldDisc = G.ds.find((d) => d.t === 'g');
+        const pocketed = Boolean(goldDisc && goldDisc.out && !G.foul);
+        const tgt = G.target;
+        const dist =
+          goldDisc && !goldDisc.out && tgt ? Math.hypot(goldDisc.x - tgt.x, goldDisc.y - tgt.y) : Infinity;
+        let heading = 'Missed the target';
+        let detail = 'You earned 50 coins. A new Lucky Shot opens tomorrow.';
+        let tierIcon: 'gem' | 'coins' | 'star' | 'target' = 'coins';
         save.gold = today();
+        save.goal = Math.min(100, save.goal + 15);
+        if (!G.foul && tgt && dist <= tgt.rGold + 6) {
+          save.gems += 75;
+          save.tickets += 3;
+          save.coins += 1000;
+          heading = 'GOLD BULLSEYE!';
+          detail = '+75 Gems · +3 Tickets · +1,000 Coins';
+          tierIcon = 'star';
+          sfx('win');
+        } else if (!G.foul && tgt && dist <= tgt.rRed + 6) {
+          save.gems += 25;
+          save.tickets += 2;
+          save.coins += 500;
+          heading = 'RED RING HIT!';
+          detail = '+25 Gems · +2 Tickets · +500 Coins';
+          tierIcon = 'gem';
+          sfx('win');
+        } else if (!G.foul && tgt && dist <= tgt.rCyan + 6) {
+          save.coins += 1000;
+          save.tickets += 1;
+          heading = 'CYAN RING HIT!';
+          detail = '+1,000 Coins · +1 Ticket';
+          tierIcon = 'target';
+          sfx('win', 0.7);
+        } else if (pocketed) {
+          save.coins += 500;
+          heading = 'Gold Puck Pocketed!';
+          detail = '+500 Coins bonus! Next time aim to stop it inside the glowing rings.';
+          tierIcon = 'coins';
+          sfx('win', 0.55);
+        } else {
+          save.coins += 50;
+        }
+        G.over = true;
         persist();
         hud();
         return sheet(
-          `<h2>${won ? 'Golden pocket!' : 'Missed'}</h2><p>You won ${c} coins. A new lucky shot opens tomorrow.</p><button class="cta" data-a="home">Done</button>`
+          `<div class="rw-hero">${rewardIconSVG(tierIcon, 62)}</div><h2 style="text-align:center">${heading}</h2><p style="text-align:center">${detail}</p><button class="cta" data-a="home">Collect &amp; Done</button>`
         );
       }
       if (G.kind === 'tutorial') {
@@ -1475,6 +1595,10 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
       const s = G.replay ? list[list.length - 1] : G.striker;
 
       netted();
+      const nowSec = performance.now() / 1000;
+      if (G.kind === 'gold' && G.target) {
+        drawLuckyTarget(cx, G.target, reducedMotion ? 0 : nowSec);
+      }
       for (const d of list) {
         if (!d.out) {
           const [x, y] = pos(d);
@@ -1489,11 +1613,17 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
       for (const d of list) {
         if (d !== s && !d.out) {
           const [x, y] = pos(d);
+          if (d.t === 'g' && G.kind === 'gold') {
+            drawGoldenHalo(cx, x, y, d.r, reducedMotion ? 0 : nowSec);
+          }
           piece(x, y, d.t, d.r);
         }
       }
       if (!s.out) {
         const [x, y] = pos(s);
+        if (G.kind === 'gold' && !G.moving && !G.over) {
+          drawGoldenHalo(cx, x, y, SR, reducedMotion ? 0 : nowSec);
+        }
         if (!G.moving && !G.over && !G.replay) {
           const spin = save.set.anim ? performance.now() / 600 : 0;
           cx.strokeStyle = free(s.x, s.y) ? '#ffcf33' : '#ff3b30';
@@ -2067,10 +2197,17 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
     };
 
     /* ---------- Menus ---------- */
+    const walletBar = () =>
+      `<div class="wallet">` +
+      `<span class="wpill gem" aria-label="${save.gems} gems">${rewardIconSVG('gem', 16)}<b>${fmt(save.gems)}</b></span>` +
+      `<span class="wpill coin" aria-label="${save.coins} coins">${rewardIconSVG('coins', 16)}<b>${fmtShort(save.coins)}</b></span>` +
+      `<button class="wpill tkt" data-a="jp-open" aria-label="${save.tickets} jackpot tickets">${rewardIconSVG('ticket', 16)}<b>${save.tickets}</b></button>` +
+      `</div>`;
+
     const head = (t: string, brand = false) =>
-      `<div class="row sp"><div class="row grow" style="gap:10px;min-width:0">${
+      `<div class="row sp head-row"><div class="row grow" style="gap:10px;min-width:0">${
         brand ? `<img src="/assets/gcb-logo-icon.png" alt="" class="brand-mark" draggable="false" />` : ''
-      }<h1 class="grow">${t}</h1></div><span class="pill">${fmt(save.coins)} coins</span></div>`;
+      }<h1 class="grow">${t}</h1></div>${walletBar()}</div>`;
     const seg = (a: string, cur: string, opts: [string, string][]) =>
       `<div class="seg">${opts
         .map(([v, l]) => `<button class="${v === cur ? 'on' : ''}" data-a="${a}" data-v="${v}">${l}</button>`)
@@ -2101,88 +2238,144 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
       save.acc ? idCard(true) : '<button class="cta" data-a="acc-open">Register or sign in</button>';
 
     const PAGES: Record<TabId, () => string> = {
-      play: () =>
-        head(T('play'), true) +
-        `<div class="cols"><div class="col">` +
-        `<button class="card row acc" data-a="${
-          save.acc ? 'acc-view' : 'acc-open'
-        }"><span class="av" style="background:${COLORS[save.color]}">${escHtml(
-          (save.name || 'G')[0].toUpperCase()
-        )}</span><span class="grow"><b>${escHtml(save.name || 'Guest')}</b><small>${
-          save.acc ? escHtml(save.acc.id) : 'Register to get your GCB ID'
-        } · Level ${level()}</small><span class="bar"><i style="width:${save.xp % 100}%"></i></span></span>${ic(
-          'next'
-        )}</button>` +
-        (save.match ? `<button class="cta" data-a="resume">${T('resume')}</button>` : '') +
-        `<button class="hero" data-a="r-open">${ic('users')}<span class="grow"><b>Room match</b><small>Play with friends on their own phones, 1v1 or 2v2</small></span>${ic(
-          'next'
-        )}</button>` +
-        `<button class="hero gold" data-a="career">${ic('trophy')}<span class="grow"><b>Career · Level ${nextLevel()}</b><small>${save.career.reduce(
-          (a, b) => a + (b || 0),
-          0
-        )} of 90 stars</small></span>${ic('next')}</button>` +
-        `<div class="tiles">${[
-          ['practice', 'aim', T('practice'), '#0a6cff', false],
-          ['tutorial', 'guide', T('tutorial'), '#27a84a', false],
-          ['gold', 'star', 'Lucky shot', '#d99200', save.gold === today()],
-          ['daily', 'gift', 'Daily reward', '#e0487d', save.daily === today()],
-          ['spin', 'wheel', 'Lucky wheel', '#8b4ae8', save.spin === today()],
-          ['rules', 'book', 'Rules', '#6c6c78', false],
-        ]
-          .map(
-            ([a, i, l, c, d]) =>
-              `<button data-a="${a}" ${d ? 'disabled' : ''}><i style="--c:${c}">${ic(String(i))}</i>${l}</button>`
-          )
-          .join('')}</div></div><div class="col"><h2>Quick match</h2>` +
-        MODES.map(
-          ([v, n, d]) =>
-            `<button class="mode ${ui.mode === v ? 'on' : ''}" data-a="mode" data-v="${v}"><canvas data-mini="${v}" width="108" height="108"></canvas><span><b>${n}</b><small>${d}</small></span></button>`
-        ).join('') +
-        seg('opp', ui.opp, [
-          ['ai', T('computer')],
-          ['two', T('two')],
-        ]) +
-        (ui.opp === 'ai'
-          ? `<small>Bot level</small><div class="chips fade-x">${BOTS.map(
-              (b, i) =>
-                `<button class="${i === Math.max(save.bot, ui.arena) ? 'on' : ''}" ${
-                  i < ui.arena ? 'disabled' : ''
-                } data-a="bot" data-v="${i}">${b[0]}</button>`
-            ).join('')}</div><div class="scroll fade-x" id="arenas">${ARENAS.map(
-              (a, i) =>
-                `<button class="arena ${i === ui.arena ? 'on' : ''}" style="background:${a[2]}" data-a="arena" data-v="${i}"><b>${a[0]}</b><span>Entry ${fmt(
-                  a[1]
-                )}</span><span>Win ${fmt(a[1] * 2)}</span></button>`
-            ).join('')}</div>`
-          : '') +
-        `<button class="cta" data-a="start">${T('start')}</button></div></div>`,
+      play: () => {
+        const goalPct = Math.min(100, Math.round((save.goal / 100) * 100));
+        const goalReady = save.goal >= 100 && !save.goalClaimed;
+        const modeLabel =
+          ui.mode === 'carrom' ? '9 pieces Carrom' : ui.mode === 'pool' ? 'Disc Pool' : 'Freestyle 160';
+        const arenaCarousel =
+          ui.opp === 'ai'
+            ? `<div class="arena-wrap">` +
+              `<button class="arena-nav prev" data-a="arena-step" data-v="-1" aria-label="Previous arena">${ic('back')}</button>` +
+              `<div class="arena-carousel" id="arenas">${ARENAS.map((a, i) => {
+                const meta = ARENA_META[i] || ARENA_META[0];
+                const isOn = i === ui.arena;
+                return `<button class="arena-card ${isOn ? 'on' : ''}" style="--a1:${meta.grad[0]};--a2:${meta.grad[1]};--aa:${meta.accent}" data-a="arena" data-v="${i}">` +
+                  `<div class="arena-sky">${arenaLandmarkSVG(i)}</div>` +
+                  `<div class="arena-badge"><span class="arena-city">${a[0]}</span><span class="arena-tag">${meta.tag}</span></div>` +
+                  `<span class="arena-cp">+${meta.cp} CP</span>` +
+                  `<div class="arena-rew">` +
+                  `<span>${rewardIconSVG('coins', 22)}<b>${fmtShort(a[1] * 2)}</b></span>` +
+                  `<span>${rewardIconSVG('cp', 22)}<b>${meta.cp}</b></span>` +
+                  `<span>${rewardIconSVG('ticket', 22)}<b>+${meta.tickets}</b></span>` +
+                  `<span>${rewardIconSVG('chest', 22)}<b>${meta.chestPct}%</b></span>` +
+                  `</div>` +
+                  `<div class="arena-fee">Entry: <b>${fmt(a[1])}</b> coins</div>` +
+                  `<div class="arena-rule">Rules: ${modeLabel}</div>` +
+                  `</button>`;
+              }).join('')}</div>` +
+              `<button class="arena-nav next" data-a="arena-step" data-v="1" aria-label="Next arena">${ic('next')}</button>` +
+              `</div>`
+            : '';
+        return (
+          head(T('play'), true) +
+          `<div class="cols"><div class="col">` +
+          `<button class="card row acc" data-a="${
+            save.acc ? 'acc-view' : 'acc-open'
+          }"><span class="av" style="background:${COLORS[save.color]}">${escHtml(
+            (save.name || 'G')[0].toUpperCase()
+          )}</span><span class="grow"><b>${escHtml(save.name || 'Guest')}</b><small>${
+            save.acc ? escHtml(save.acc.id) : 'Register to get your GCB ID'
+          } · Lv ${level()} · ${fmt(save.cp)} CP</small><span class="bar"><i style="width:${save.xp % 100}%"></i></span></span>${ic(
+            'next'
+          )}</button>` +
+          `<button class="goal-card ${goalReady ? 'ready' : ''}" data-a="goal-claim" ${
+            goalReady ? '' : 'disabled'
+          }>` +
+          `<div class="grow"><b>Daily Goal · ${save.goalClaimed ? 'Claimed!' : `${save.goal} / 100`}</b>` +
+          `<span class="bar goal-bar"><i style="width:${goalPct}%"></i></span></div>` +
+          `<span class="goal-rew">${rewardIconSVG('ticket', 28)}<b>${goalReady ? 'Claim!' : '×5'}</b></span>` +
+          `</button>` +
+          (save.match ? `<button class="cta" data-a="resume">${T('resume')}</button>` : '') +
+          `<button class="hero" data-a="r-open">${ic('users')}<span class="grow"><b>Room match</b><small>Play with friends on their own phones, 1v1 or 2v2</small></span>${ic(
+            'next'
+          )}</button>` +
+          `<button class="hero gold" data-a="career">${ic('trophy')}<span class="grow"><b>Career · Level ${nextLevel()}</b><small>${save.career.reduce(
+            (a, b) => a + (b || 0),
+            0
+          )} of 90 stars</small></span>${ic('next')}</button>` +
+          `<div class="tiles">${[
+            ['practice', 'aim', T('practice'), '#0a6cff', false],
+            ['gold', 'star', 'Lucky Shot', '#d99200', save.gold === today()],
+            ['jp-open', 'trophy', 'Jackpot', '#7c3aed', false],
+            ['royal-open', 'gift', 'Royal Drops', '#e0487d', false],
+            ['spin', 'wheel', 'Lucky Wheel', '#0d9488', save.spin === today()],
+            ['tutorial', 'guide', T('tutorial'), '#27a84a', false],
+          ]
+            .map(
+              ([a, i, l, c, d]) =>
+                `<button data-a="${a}" ${d ? 'disabled' : ''}><i style="--c:${c}">${ic(String(i))}</i>${l}</button>`
+            )
+            .join('')}</div></div><div class="col"><h2>Quick match</h2>` +
+          MODES.map(
+            ([v, n, d]) =>
+              `<button class="mode ${ui.mode === v ? 'on' : ''}" data-a="mode" data-v="${v}"><canvas data-mini="${v}" width="108" height="108"></canvas><span><b>${n}</b><small>${d}</small></span></button>`
+          ).join('') +
+          seg('opp', ui.opp, [
+            ['ai', T('computer')],
+            ['two', T('two')],
+          ]) +
+          (ui.opp === 'ai'
+            ? `<small>Bot level</small><div class="chips fade-x">${BOTS.map(
+                (b, i) =>
+                  `<button class="${i === Math.min(BOTS.length - 1, Math.max(save.bot, ui.arena)) ? 'on' : ''}" ${
+                    i < Math.min(BOTS.length - 1, ui.arena) ? 'disabled' : ''
+                  } data-a="bot" data-v="${i}">${b[0]}</button>`
+              ).join('')}</div>${arenaCarousel}`
+            : '') +
+          `<button class="cta" data-a="start">${T('start')}</button></div></div>`
+        );
+      },
 
       rewards: () => {
         const dayIdx = save.streak % 7;
         const claimedToday = save.daily === today();
         const doneCount = claimedToday ? (save.streak % 7 === 0 && save.streak > 0 ? 7 : dayIdx) : dayIdx;
-        const streakGrid = Array.from({ length: 7 }, (_, i) => {
+        const royalLeft = ROYAL_OFFERS.length - save.royalClaimed.length;
+        const jpFree = save.jackpotFree !== today();
+        const calCards = DAILY_CALENDAR.map((item, i) => {
           const isDone = i < doneCount;
-          const isToday = !claimedToday && i === dayIdx;
-          return `<div class="day ${isDone ? 'done' : ''} ${isToday ? 'now' : ''}"><small>D${i + 1}</small><b>${
-            isDone ? '✓' : (i + 1) * 100
-          }</b></div>`;
+          const isNow = !claimedToday && i === dayIdx;
+          const cls = `cal-card ${item.featured ? 'cal-day7' : ''} ${isDone ? 'done' : ''} ${
+            isNow ? 'now' : !isDone ? 'locked' : ''
+          }`;
+          const btnAttr = isNow ? 'data-a="daily"' : 'disabled';
+          return `<button class="${cls}" ${btnAttr}>` +
+            `<span class="cal-top"><small>Day ${item.day}</small>${
+              isDone ? '<i class="cal-ok">✓</i>' : isNow ? '<i class="cal-badge">Claim</i>' : '<i class="cal-lock">●</i>'
+            }</span>` +
+            `<span class="cal-ico">${rewardIconSVG(item.icon, item.featured ? 56 : 42)}</span>` +
+            `<span class="cal-txt"><b>${item.title}</b><small>${item.sub}</small></span>` +
+            `</button>`;
         }).join('');
         return (
           head(T('rewards')) +
-          `<div class="card"><div class="row sp"><b>7-day streak</b><small>${save.streak} day${
+          `<div class="jp-banner">` +
+          `<div class="grow"><small>GCB SPECIAL</small><b>Jackpot Roulette</b><span>${
+            jpFree ? '1 FREE daily spin ready!' : `${save.tickets} ticket${save.tickets === 1 ? '' : 's'} ready`
+          }</span></div>` +
+          `<button class="jp-go" data-a="jp-open">${rewardIconSVG('ticket', 22)} Spin</button>` +
+          `</div>` +
+          `<div class="daily-cal">` +
+          `<div class="row sp"><div><b>Daily Reward Calendar</b><br><small>Streak: ${save.streak} day${
             save.streak === 1 ? '' : 's'
-          }</small></div><div class="streak">${streakGrid}</div></div>` +
+          } · Claim a new gift every day</small></div>${
+            claimedToday
+              ? '<span class="cal-pill done">Claimed today</span>'
+              : '<button class="cal-pill" data-a="daily">Claim Day ' + (dayIdx + 1) + '</button>'
+          }</div>` +
+          `<div class="cal-grid">${calCards}</div>` +
+          `</div>` +
           `<div class="list">` +
           act(
-            'daily',
-            'Daily reward',
-            `Day ${dayIdx + 1} of 7`,
-            claimedToday ? 'Claimed' : '+' + (dayIdx + 1) * 100,
-            claimedToday
+            'royal-open',
+            'Royal Drops',
+            `${royalLeft} free drop${royalLeft === 1 ? '' : 's'} · Refreshes in ${timeUntilMidnight()}`,
+            royalLeft > 0 ? `Open (${royalLeft})` : 'View',
+            false
           ) +
+          act('gold', 'Lucky Shot', 'Land Gold Puck on target for up to 75 Gems', 'Play', save.gold === today()) +
           act('spin', 'Lucky wheel', 'One free spin a day', 'Spin', save.spin === today()) +
-          act('gold', 'Lucky shot', 'Pocket the golden coin for 1,000', 'Play', save.gold === today()) +
           act('chest', 'Victory chests', save.chests + ' waiting', 'Open', !save.chests) +
           `</div><h2>Daily missions</h2><div class="list">` +
           MISSIONS.map(([n, g, r], i) => {
@@ -2427,6 +2620,7 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
       if (net) leaveRoom();
       G = null;
       drag = fine = aim = null;
+      $('luckyHud').hidden = true;
       $('game').hidden = true;
       $('page').hidden = $('tabs').hidden = false;
       closeSheet();
@@ -2505,6 +2699,148 @@ export default function GameApp({ onOpenTerms }: GameAppProps) {
         wc.style.transform = `rotate(${-i * a}deg)`;
         end();
       }
+    }
+
+    let jpBusy = false;
+    function openJackpot() {
+      const free = save.jackpotFree !== today();
+      const stripItems = Array.from({ length: 4 }, () => JACKPOT_PRIZES).flat();
+      sheet(
+        `<div class="jp-head"><div><small>100% AD-FREE</small><h2>Jackpot Roulette</h2></div><span class="wpill tkt">${rewardIconSVG(
+          'ticket',
+          18
+        )}<b>${save.tickets}</b></span></div>` +
+          `<div class="jp-strip-wrap"><div class="jp-pointer" aria-hidden="true">▼</div>` +
+          `<div class="jp-strip" id="jpStrip">${stripItems
+            .map(
+              (p) =>
+                `<div class="jp-slot ${p.tier}">${rewardIconSVG(p.icon, 36)}<b>${p.label}</b></div>`
+            )
+            .join('')}</div></div>` +
+          `<p id="jpRes" class="mute" style="text-align:center">Spin with Tickets or claim your free daily pull!</p>` +
+          `<div class="two">` +
+          `<button class="cta" data-a="jp-spin" data-v="1" ${
+            free || save.tickets >= 1 ? '' : 'disabled'
+          }>${free ? 'Free Spin!' : 'Spin · 1 Ticket'}</button>` +
+          `<button class="jp-five" data-a="jp-spin" data-v="5" ${
+            save.tickets >= 5 ? '' : 'disabled'
+          }>Spin ×5 Tickets</button>` +
+          `</div>${doneBtn}`
+      );
+    }
+
+    function runJackpot(count: number) {
+      if (jpBusy) return;
+      const isFree = count === 1 && save.jackpotFree !== today();
+      if (!isFree && save.tickets < count) return;
+      jpBusy = true;
+      if (isFree) save.jackpotFree = today();
+      else save.tickets -= count;
+
+      const picks = Array.from({ length: count }, () => {
+        const r = Math.random();
+        if (r < 0.08) return 9; // Pro Striker / 2000
+        if (r < 0.17) return 7; // 10,000 coins
+        if (r < 0.27) return 8; // Lucky Box
+        if (r < 0.4) return 5; // 75 Gems
+        if (r < 0.55) return 4; // 7,500 coins
+        return Math.floor(Math.random() * 4);
+      });
+
+      const wonSummary: string[] = [];
+      let totalCoins = 0;
+      let totalGems = 0;
+      let totalTickets = 0;
+      let totalChests = 0;
+      let unlockedName = '';
+      for (const idx of picks) {
+        const p = JACKPOT_PRIZES[idx];
+        if (p.coins) totalCoins += p.coins;
+        if (p.gems) totalGems += p.gems;
+        if (p.tickets) totalTickets += p.tickets;
+        if (p.chests) totalChests += p.chests;
+        if (p.unlockStriker) {
+          const locked = STRIKERS.map((_, i) => i).filter((i) => !save.own.includes(i));
+          if (locked.length) {
+            const pick = locked[0];
+            save.own.push(pick);
+            unlockedName = STRIKERS[pick][0];
+          } else {
+            totalCoins += 3000;
+          }
+        }
+      }
+      save.coins += totalCoins;
+      save.gems += totalGems;
+      save.tickets += totalTickets;
+      save.chests = Math.min(9, save.chests + totalChests);
+      if (totalCoins) wonSummary.push(`+${fmt(totalCoins)} coins`);
+      if (totalGems) wonSummary.push(`+${totalGems} gems`);
+      if (totalTickets) wonSummary.push(`+${totalTickets} ticket${totalTickets > 1 ? 's' : ''}`);
+      if (totalChests) wonSummary.push(`+${totalChests} chest${totalChests > 1 ? 's' : ''}`);
+      if (unlockedName) wonSummary.push(`New striker: ${unlockedName}`);
+      persist();
+      draw(true);
+
+      const finalIdx = picks[picks.length - 1];
+      const strip = root.querySelector<HTMLElement>('#jpStrip');
+      const wrapEl = strip?.parentElement;
+      const slotW = 94;
+      const targetIndex = JACKPOT_PRIZES.length * 2 + finalIdx;
+      const centerOffset = wrapEl ? wrapEl.clientWidth / 2 : 160;
+      const targetX = -(targetIndex * slotW + slotW / 2 - centerOffset);
+
+      const finishSpin = () => {
+        jpBusy = false;
+        sfx('win', 0.7);
+        const resEl = root.querySelector('#jpRes');
+        if (resEl) {
+          resEl.textContent = `You won ${wonSummary.join(' · ')}!`;
+          resEl.classList.remove('mute');
+        }
+        const tktEl = root.querySelector('#sheet .wpill.tkt b');
+        if (tktEl) tktEl.textContent = String(save.tickets);
+        const b1 = root.querySelector<HTMLButtonElement>('[data-a="jp-spin"][data-v="1"]');
+        const b5 = root.querySelector<HTMLButtonElement>('[data-a="jp-spin"][data-v="5"]');
+        if (b1) {
+          b1.textContent = 'Spin · 1 Ticket';
+          b1.disabled = save.tickets < 1;
+        }
+        if (b5) b5.disabled = save.tickets < 5;
+      };
+
+      if (strip && strip.animate && !reducedMotion) {
+        strip.animate(
+          [{ transform: 'translateX(0px)' }, { transform: `translateX(${targetX}px)` }],
+          { duration: 2900, easing: 'cubic-bezier(.12,.8,.18,1)', fill: 'forwards' }
+        ).onfinish = finishSpin;
+      } else {
+        if (strip) strip.style.transform = `translateX(${targetX}px)`;
+        finishSpin();
+      }
+    }
+
+    function openRoyal() {
+      newDay();
+      const canRefresh = save.royalClaimed.length > 0 && save.gems >= 20;
+      sheet(
+        `<div class="jp-head"><div><small>Refreshes in ${timeUntilMidnight()}</small><h2>Royal Drops</h2></div><span class="wpill gem">${rewardIconSVG(
+          'gem',
+          18
+        )}<b>${fmt(save.gems)}</b></span></div>` +
+          `<div class="royal-grid">${ROYAL_OFFERS.map((o, i) => {
+            const done = save.royalClaimed.includes(i);
+            return `<div class="royal-card ${done ? 'done' : ''}" style="--rc:${o.color}">` +
+              `<span class="rc-badge">${o.badge}</span>` +
+              `<div class="rc-ico">${rewardIconSVG(o.icon, 44)}</div>` +
+              `<b>${o.title}</b><small>${o.sub}</small>` +
+              `<button data-a="royal-claim" data-v="${i}" ${done ? 'disabled' : ''}>${
+                done ? 'Collected' : 'Collect Free'
+              }</button></div>`;
+          }).join('')}</div>` +
+          `<button data-a="royal-refresh" ${canRefresh ? '' : 'disabled'}>Refresh all now · 20 Gems</button>` +
+          doneBtn
+      );
     }
 
     let signingInGoogle = false;
@@ -3553,7 +3889,58 @@ ${
       if (a === 'mode') ui.mode = v as GameMode;
       else if (a === 'opp') ui.opp = v as 'ai' | 'two';
       else if (a === 'arena') ui.arena = Number(v);
-      else if (a === 'gear') ui.gear = v as GearTab;
+      else if (a === 'arena-step') {
+        ui.arena = clamp(ui.arena + Number(v), 0, ARENAS.length - 1);
+        draw(true);
+        const card = root.querySelector<HTMLElement>(`#arenas .arena-card[data-v="${ui.arena}"]`);
+        card?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', inline: 'center', block: 'nearest' });
+        return;
+      } else if (a === 'goal-claim') {
+        if (save.goal >= 100 && !save.goalClaimed) {
+          save.goalClaimed = true;
+          save.tickets += 5;
+          save.gems += 10;
+          persist();
+          sfx('win', 0.65);
+          draw(true);
+          return sheet(
+            `<div class="rw-hero">${rewardIconSVG('ticket', 60)}</div><h2 style="text-align:center">Daily Goal Complete!</h2><p style="text-align:center">+5 Jackpot Tickets · +10 Gems</p><button class="cta" data-a="close">Awesome</button>`
+          );
+        }
+        return;
+      } else if (a === 'jp-open') return openJackpot();
+      else if (a === 'jp-spin') return runJackpot(Number(v) || 1);
+      else if (a === 'royal-open') return openRoyal();
+      else if (a === 'royal-claim') {
+        const idx = Number(v);
+        const o = ROYAL_OFFERS[idx];
+        if (o && !save.royalClaimed.includes(idx)) {
+          save.royalClaimed.push(idx);
+          if (o.coins) save.coins += o.coins;
+          if (o.gems) save.gems += o.gems;
+          if (o.tickets) save.tickets += o.tickets;
+          if (o.chests) save.chests = Math.min(9, save.chests + o.chests);
+          if (o.xp) {
+            save.xp += o.xp;
+            save.cp += 20;
+          }
+          persist();
+          sfx('win', 0.55);
+          draw(true);
+          openRoyal();
+        }
+        return;
+      } else if (a === 'royal-refresh') {
+        if (save.gems >= 20) {
+          save.gems -= 20;
+          save.royalClaimed = [];
+          persist();
+          sfx('tick', 0.4);
+          draw(true);
+          openRoyal();
+        }
+        return;
+      } else if (a === 'gear') ui.gear = v as GearTab;
       else if (a === 'color') save.color = Number(v);
       else if (a === 'bot') save.bot = Number(v);
       else if (a === 'graphics') {
@@ -3569,12 +3956,24 @@ ${
         look();
       } else if (a === 'lang') save.lang = v as Lang;
       else if (a === 'daily') {
+        if (save.daily === today()) return;
         const y = new Date(Date.now() - 864e5).toDateString();
         if (save.daily !== y) save.streak = 0;
-        const c = ((save.streak % 7) + 1) * 100;
+        const dayIdx = save.streak % 7;
+        const item = DAILY_CALENDAR[dayIdx];
         save.daily = today();
         save.streak++;
-        return reward(c, 'Daily reward');
+        if (item.coins) save.coins += item.coins;
+        if (item.gems) save.gems += item.gems;
+        if (item.tickets) save.tickets += item.tickets;
+        if (item.chests) save.chests = Math.min(9, save.chests + item.chests);
+        if (item.xp) save.xp += item.xp;
+        persist();
+        sfx('win', 0.7);
+        draw(true);
+        return sheet(
+          `<div class="rw-hero">${rewardIconSVG(item.icon, 64)}</div><h2 style="text-align:center">Day ${item.day} Reward!</h2><p style="text-align:center"><b>${item.title}</b><br>${item.sub}</p><button class="cta" data-a="close">Collect</button>`
+        );
       } else if (a === 'spin') return spin();
       else if (a === 'chest') {
         save.chests--;
@@ -3588,6 +3987,7 @@ ${
       } else if (a.startsWith('claim')) {
         const i = Number(a[5]);
         save.claimed.push(i);
+        save.goal = Math.min(100, save.goal + 15);
         return reward(MISSIONS[i][2], 'Mission complete');
       } else if (a === 'rand-gear') {
         const pick = (arr: number[], cur: number) => {
@@ -3863,10 +4263,11 @@ ${
             </div>
             <div id="tools" />
           </div>
-          <div id="boardcol">
-            <div id="wrap">
-              <canvas id="cv" aria-label="Carrom board" />
-            </div>
+            <div id="boardcol">
+              <div id="luckyHud" hidden />
+              <div id="wrap">
+                <canvas id="cv" aria-label="Carrom board" />
+              </div>
             <div id="ctl">
               <div id="track" />
               <div
